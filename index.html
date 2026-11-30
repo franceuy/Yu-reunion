@@ -150,6 +150,9 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 .cropbox{position:relative;width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#111;touch-action:none}
 .cropbox canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
 .cring{position:absolute;inset:0;pointer-events:none;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.35);outline:2px solid rgba(255,255,255,.85);outline-offset:-2px}
+.fam{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.fam:first-child{border-top:0;margin-top:0;padding-top:0}
+.fh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;background:light-dark(#eef5f4,#17323a);border-radius:10px;padding:8px 12px;margin-bottom:2px}
+.fh b{font:700 16px Outfit,sans-serif}.fh span{font-size:13px;color:var(--mute);white-space:nowrap}
 [hidden]{display:none!important}
 @media(max-width:700px){.tally{grid-template-columns:repeat(2,minmax(0,1fr))}.sum{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.g{grid-template-columns:minmax(0,1fr)}.pr{grid-template-columns:52px minmax(0,1fr)}.pr .av{grid-row:1/span 3;align-self:start}.pr .acts{grid-column:2;grid-row:auto;justify-content:flex-start}}
@@ -501,13 +504,17 @@ const render=()=>{
  fillBranches();renderPaid();renderTree();renderNews();renderGuides();if(isAdm()){renderList();renderSum(col,exp);renderPays();renderRecon();renderFin(col);renderSpon(col)}
  if($('#v-proof').hidden===false&&!$('#pyf').hh.value)fillProof()};
 
-const nameRow=p=>`<div class="pr" style="padding:8px 0">${avatar(p,'av')}<div class="n">${esc(p.name)}${p.nick?` <i>“${esc(p.nick)}”</i>`:''}</div><div class="m">${esc(p.household||'')}${chk(p)?' · proof sent, being checked':stat(p)==='part'?' · partial, balance '+peso(fee()-paid(p)):''}</div></div>`;
+const nameRow=p=>`<div class="pr" style="padding:8px 0">${avatar(p,'av')}<div class="n">${esc(p.name)}${p.nick?` <i>“${esc(p.nick)}”</i>`:''}</div><div class="m">${chk(p)?'Proof sent, being checked':stat(p)==='part'?'Partial, balance '+peso(fee()-paid(p)):esc(GEN[p.gen]||'')}</div></div>`;
 const renderPaid=()=>{const q=$('#q2').value.trim().toLowerCase();
  const rows=people.filter(p=>!q||[p.name,p.nick,p.household].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
  const P=rows.filter(p=>stat(p)==='ok'),U=rows.filter(p=>stat(p)!=='ok');
  $('#hPaid').textContent=`Paid (${P.length})`;$('#hUn').textContent=`Not yet paid (${U.length})`;
- $('#lPaid').innerHTML=P.length?P.map(nameRow).join(''):'<p class="note">No one yet.</p>';
- $('#lUn').innerHTML=U.length?U.map(nameRow).join(''):'<p class="note">'+(people.length?'Everyone here has paid.':'No registrations yet.')+'</p>';
+ const byFam=(list,showBal)=>{const g={};for(const p of list){const k=p.household||'No household set';(g[k]=g[k]||[]).push(p)}
+  return Object.keys(g).sort((a,b)=>a.localeCompare(b)).map(k=>{const m=g[k],bal=m.reduce((s,p)=>s+Math.max(0,fee()-paid(p)),0);
+   const rk=p=>{if(p.gen!=='sp')return +p.gen||9;const pt=people.find(x=>x.gen!=='sp'&&same(x,p.parent));return (pt?+pt.gen||9:9)+.5};m.sort((a,b)=>rk(a)-rk(b)||(a.name||'').localeCompare(b.name||''));
+   return `<div class="fam"><div class="fh"><b>${esc(k)}</b><span>${m.length} ${m.length===1?'person':'people'}${showBal&&bal?' · balance '+peso(bal):''}</span></div>${m.map(nameRow).join('')}</div>`}).join('')};
+ $('#lPaid').innerHTML=P.length?byFam(P,false):'<p class="note">No one yet.</p>';
+ $('#lUn').innerHTML=U.length?byFam(U,true):'<p class="note">'+(people.length?'Everyone here has paid.':'No registrations yet.')+'</p>';
  $('#payNote').textContent=`Registration fee: ${peso(fee())} per person. Paid online? Tap “Upload payment proof”. Paying cash? The committee will update your status.`};
 
 let tv='list',tz=1;
