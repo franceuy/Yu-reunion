@@ -23,7 +23,10 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Outfit,system-ui,sans-serif;margin:0;line-height:1.1}
 header{background:linear-gradient(160deg,var(--sea),var(--sea2));color:#fff;padding:22px max(4vw,16px) 0}
-header .top{max-width:1000px;margin:0 auto}
+header .top{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+.patriarch{margin:0;text-align:center}
+.patriarch img{display:block;width:clamp(96px,22vw,170px);aspect-ratio:3/4;height:auto;object-fit:cover;object-position:50% 20%;border-radius:14px;border:3px solid rgba(255,255,255,.9);box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.patriarch figcaption{font:600 13px "Nunito Sans",sans-serif;margin-top:6px;opacity:.9}
 header h1{font-size:clamp(26px,5vw,38px);font-weight:800;text-wrap:balance}
 header p{margin:4px 0 0;opacity:.85;font-size:15px}
 .tally{max-width:1000px;margin:18px auto 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;transform:translateY(24px)}
@@ -110,8 +113,9 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 </head>
 <body>
 <header><div class="top">
-<h1>Calixto Yu Family Reunion</h1>
-<p>May 6–9, 2027 · Dipolog &amp; Dapitan City · Registration desk</p>
+<div class="htxt"><h1>Calixto Yu Family Reunion</h1>
+<p>May 6–9, 2027 · Dipolog &amp; Dapitan City</p></div>
+<figure class="patriarch"><img src="/calixto-yu.jpg" alt="Calixto Yu" width="640" height="866"><figcaption>Calixto Yu</figcaption></figure>
 </div>
 <div class="tally">
 <div class="t"><b id="tReg">0</b><span>Registered</span></div>
