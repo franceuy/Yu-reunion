@@ -1,0 +1,1 @@
+-- Applied via Supabase migrations: reunion_registration, reunion_payment_proofs, reunion_admin_save_pay_method, reunion_pay_info. See the Supabase dashboard > Database > Migrations for the full SQL.

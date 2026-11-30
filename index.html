@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calixto Yu Reunion 2027</title>
+<meta name="description" content="Registration, payments and family tree for the Calixto Yu family reunion, May 6–9, 2027, Dipolog & Dapitan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm family occasion, but a working committee tool: clear, quick, trustworthy
+   IDEA: a reunion registration desk ledger, one card per household
+   PICTURE: the live tally band (registered, paid, collected) over the sea-blue header
+   COLOUR and TYPE: Dakak sea teal dominant, sand support, coral accent; Outfit + Nunito Sans
+   LAYOUT: header band with tally, tabs, one calm column of household cards or forms */
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f4ee,#0c1a1f);--card:light-dark(#ffffff,#13262d);--ink:light-dark(#14262b,#e9f1f0);
+--mute:light-dark(#5b6b6e,#9db1b2);--line:light-dark(#e3ddd2,#22393f);
+--sea:#0d5563;--sea2:#0a4250;--coral:#ff7a59;--ok:light-dark(#1f7a4d,#5fd39a);--warn:light-dark(#b45309,#f6ad55);--bad:light-dark(#c2410c,#ff8a65)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;margin:0;line-height:1.1}
+header{background:linear-gradient(160deg,var(--sea),var(--sea2));color:#fff;padding:22px max(4vw,16px) 0}
+header .top{max-width:1000px;margin:0 auto}
+header h1{font-size:clamp(26px,5vw,38px);font-weight:800;text-wrap:balance}
+header p{margin:4px 0 0;opacity:.85;font-size:15px}
+.tally{max-width:1000px;margin:18px auto 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;transform:translateY(24px)}
+.t{background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.t b{display:block;font:800 clamp(20px,4vw,28px)/1.1 Outfit,sans-serif;white-space:nowrap}
+.t span{font-size:13px;color:var(--mute)}
+.t.c b{color:var(--coral)}
+main{max-width:1000px;margin:0 auto;padding:44px max(4vw,16px) 60px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button,.btn{font:700 15px "Nunito Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+.btn.p{background:var(--coral);border-color:var(--coral);color:#fff}
+.btn.s{min-height:36px;padding:0 12px;font-size:14px}
+.btn.d{color:var(--bad)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.bar input,.bar select{flex:1 1 160px}
+input,select,textarea{font:16px "Nunito Sans",sans-serif;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+.hh{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:14px;overflow:hidden}
+.hh>h3{font-size:18px;padding:12px 16px;background:light-dark(#eef5f4,#17323a);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hh>h3 small{font:600 13px "Nunito Sans",sans-serif;color:var(--mute)}
+.pr{padding:12px 16px;border-top:1px solid var(--line);display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.av{grid-row:1/span 2;width:52px;height:52px;border-radius:50%;object-fit:cover;background:light-dark(#e6efee,#1d3940);display:grid;place-items:center;font:700 18px Outfit,sans-serif;color:var(--sea)}
+.ph{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ph .big{width:96px;height:96px;border-radius:50%;object-fit:cover;background:light-dark(#e6efee,#1d3940);display:grid;place-items:center;font:700 32px Outfit,sans-serif;color:var(--sea);flex:none}
+.ph input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.ph label.btn{display:inline-flex;align-items:center}
+.pr:first-of-type{border-top:0}
+.pr .n{font-weight:700}.pr .n i{font-style:normal;color:var(--mute);font-weight:600}
+.pr .m{font-size:13px;color:var(--mute);grid-column:2}
+.pr .acts{grid-column:3;grid-row:1/span 2;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap;margin-left:6px}
+.pill.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.pill.part{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.pill.chk{background:color-mix(in srgb,#2563eb 15%,transparent);color:light-dark(#1d4ed8,#93c5fd)}
+.payc{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start}.payc img{width:120px;height:160px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+@media(max-width:520px){.payc{grid-template-columns:90px minmax(0,1fr)}.payc img{width:90px;height:120px}}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}.ck input{width:22px;height:22px;min-height:0}
+.pill.no{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+form.card,.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+fieldset{border:0;padding:0;margin:0 0 18px}
+legend{font:700 17px Outfit,sans-serif;margin-bottom:10px;color:var(--sea)}
+:root[data-theme=dark] legend{color:#7fd0d8}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) legend{color:#7fd0d8}}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-size:14px;font-weight:700}
+label>input,label>select,label>textarea{margin-top:4px;font-weight:400}
+.full{grid-column:1/-1}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:8px}
+.sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.sum h2{font-size:18px;margin-bottom:10px}
+.br{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin-bottom:8px}
+.track{height:12px;border-radius:6px;background:light-dark(#e9e4da,#22393f);overflow:hidden;display:flex}
+.track i{display:block;height:100%;background:var(--sea)}
+:root[data-theme=dark] .track i{background:#4fb3bf}
+.track i+i{background:color-mix(in srgb,var(--sea) 35%,transparent)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+td.r,th.r{text-align:right;white-space:nowrap}
+.note{font-size:13px;color:var(--mute)}
+.empty{text-align:center;padding:40px 16px;color:var(--mute)}
+.status{font-size:13px;color:var(--mute);margin:-6px 0 12px}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:9}
+.dlg .card{max-width:420px;width:100%}
+textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
+.tb{margin-bottom:14px}.tb>h3{font-size:19px;padding:12px 16px;background:var(--sea);color:#fff;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tb>h3 small{font:600 13px "Nunito Sans",sans-serif;opacity:.85}
+.tn{padding:4px 0 4px 16px;border-left:2px solid var(--line);margin-left:22px}
+.tb>.body{padding:10px 12px 12px}.tb>.body>.tn{margin-left:0;border-left:0;padding-left:0}
+.ti{display:flex;align-items:center;gap:10px;padding:5px 0}.ti .av{width:40px;height:40px;font-size:15px;flex:none}
+.ti .n{font-weight:700}.ti .m{font-size:13px;color:var(--mute)}
+.ghost .av{opacity:.5}.ghost .n{color:var(--mute);font-style:italic}
+[hidden]{display:none!important}
+@media(max-width:700px){.tally{grid-template-columns:repeat(2,minmax(0,1fr))}.sum{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.g{grid-template-columns:minmax(0,1fr)}.pr{grid-template-columns:52px minmax(0,1fr)}.pr .av{grid-row:1/span 3;align-self:start}.pr .acts{grid-column:2;grid-row:auto;justify-content:flex-start}}
+@media(prefers-reduced-motion:no-preference){.hh,.card{animation:up .25s ease both}@keyframes up{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header><div class="top">
+<h1>Calixto Yu Family Reunion</h1>
+<p>May 6–9, 2027 · Dipolog &amp; Dapitan City · Registration desk</p>
+</div>
+<div class="tally">
+<div class="t"><b id="tReg">0</b><span>Registered</span></div>
+<div class="t"><b id="tPaid">0</b><span>Fully paid</span></div>
+<div class="t c"><b id="tCol">₱0</b><span>Collected</span></div>
+<div class="t"><b id="tBal">₱0</b><span>Still to collect</span></div>
+</div></header>
+
+<main>
+<div class="tabs" role="tablist">
+<button role="tab" data-v="paid" aria-selected="true">Who's paid</button>
+<button role="tab" data-v="tree" aria-selected="false">Family tree</button>
+<button role="tab" data-v="form" aria-selected="false">+ Register</button>
+<button role="tab" data-v="list" aria-selected="false" class="adm">Attendees</button>
+<button role="tab" data-v="pay" aria-selected="false" class="adm" id="payTab">Payments</button>
+<button role="tab" data-v="sum" aria-selected="false" class="adm">Summary</button>
+<button role="tab" data-v="set" aria-selected="false" class="adm">Settings</button>
+<button role="tab" data-v="login" aria-selected="false" id="loginTab">Committee</button>
+</div>
+<div class="status" id="status">Connecting…</div>
+
+<section id="v-paid">
+<div class="bar"><input id="q2" type="search" placeholder="Find your name"><button class="btn p" id="goProof" type="button">Upload payment proof</button></div>
+<div class="sum"><div class="card"><h2 id="hPaid">Paid</h2><div id="lPaid"></div></div><div class="card"><h2 id="hUn">Not yet paid</h2><div id="lUn"></div></div></div>
+<p class="note" id="payNote" style="margin-top:12px"></p>
+</section>
+
+<section id="v-proof" hidden>
+<form class="card" id="pyf" style="max-width:620px" autocomplete="off" novalidate>
+<fieldset><legend>Upload payment proof</legend>
+<p class="note" id="pyInfo" style="white-space:pre-line"></p>
+<label>Household *<select name="hh" required></select></label>
+<div id="pyWho" style="margin:10px 0"></div>
+<div class="g"><label>Total amount paid (₱) *<input name="amount" type="number" min="1" step="1" inputmode="numeric" required></label>
+<label>Reference no.<input name="ref" placeholder="From your GCash or bank receipt"></label></div>
+<div class="ph" style="margin-top:14px"><div class="big" id="pyPv" style="border-radius:12px">₱</div><div>
+<label class="btn s" for="pyFile" id="pyPick">Upload screenshot</label><input type="file" id="pyFile" accept="image/*">
+<p class="note" id="pyNote">Required: GCash or bank screenshot showing the amount and reference number.</p></div></div>
+</fieldset>
+<div class="row"><button type="button" class="btn" id="pyCancel">Cancel</button><button class="btn p" id="pySave">Submit proof</button></div>
+</form>
+</section>
+
+<section id="v-pay" hidden><div id="pays"></div></section>
+
+<section id="v-login" hidden>
+<form class="card" id="lf" style="max-width:420px">
+<fieldset><legend>Committee login</legend>
+<label>Committee passcode<input name="code" type="password" autocomplete="current-password" required></label>
+<p class="note">For the reunion committee only. Lets you see full details, record payments and edit entries.</p></fieldset>
+<div class="row"><button class="btn p">Log in</button></div>
+</form>
+</section>
+
+<section id="v-tree" hidden><div id="tree"></div></section>
+
+<section id="v-list" hidden>
+<div class="bar">
+<input id="q" type="search" placeholder="Search name, nickname, household">
+<select id="fBranch"><option value="">All branches</option></select>
+<select id="fPay"><option value="">All payments</option><option value="no">Unpaid</option><option value="part">Partial</option><option value="ok">Paid</option></select>
+</div>
+<div id="list"></div>
+<div class="row" style="justify-content:flex-start"><button class="btn s" id="csvBtn">Copy as spreadsheet (CSV)</button></div>
+</section>
+
+<section id="v-sum" hidden><div class="sum" id="sum"></div></section>
+
+<section id="v-form" hidden>
+<form class="card" id="f" autocomplete="off" novalidate>
+<fieldset><legend>Photo</legend>
+<div class="ph"><div class="big" id="pv"></div><div>
+<label class="btn s" id="phPick" for="phFile">Upload photo</label>
+<input type="file" id="phFile" accept="image/*">
+<button type="button" class="btn s d" id="phDel" hidden>Remove</button>
+<input type="hidden" name="photo">
+<p class="note" id="phNote">Required: a clear face photo for the name tag and family tree.</p></div></div></fieldset>
+<fieldset><legend>Who</legend><div class="g">
+<label>Full name *<input name="name" required></label>
+<label>Nickname (for name tag) *<input name="nick" required></label>
+<label>Birthday *<input name="bday" type="date" required></label>
+<label>Household head / group *<input name="household" list="hhList" required placeholder="e.g. Family of Tito Ben Yu"></label>
+<label>Branch: which child of Calixto Yu *<select name="branch" required><option value="">Choose…</option></select></label>
+<label>Generation *<select name="gen" required><option value="">Choose…</option><option value="1">Child of Calixto Yu</option><option value="2">Grandchild</option><option value="3">Great-grandchild</option><option value="4">Great-great-grandchild</option><option value="sp">Spouse / in-law</option></select></label>
+<label class="full"><span id="parLbl">Parent's name *</span><input name="parent" list="parList" required></label>
+<label>Mobile / Messenger *<input name="phone" inputmode="tel" required></label>
+<label>Emergency contact (name &amp; number) *<input name="emerg" required></label>
+</div></fieldset>
+<fieldset><legend>Logistics</legend><div class="g">
+<label>Arrival (date, time, flight) *<input name="arr" required placeholder="May 6, 10:30am, PR2557 or Local"></label>
+<label>Departure (date, time, flight) *<input name="dep" required placeholder="May 9, 2pm, PR2558 or Local"></label>
+<label>Staying at *<input name="stay" required placeholder="Hotel, own house, relative's, needs room"></label>
+<label>Shirt size *<select name="shirt" required><option value="">Choose…</option><option>Kids S</option><option>Kids M</option><option>Kids L</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>2XL</option><option>3XL</option></select></label>
+<label>Food restrictions / allergies *<input name="diet" required placeholder="Write None if none"></label>
+<label>Joining pickleball? *<select name="pb" required><option value="">Choose…</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+</div></fieldset>
+<fieldset id="payFs"><legend>Payment</legend>
+<p class="note" id="regPayInfo" style="white-space:pre-line;margin-top:0"></p>
+<label>How are you paying? *<select name="pay_method" required><option value="">Choose…</option><option value="online_now">I already paid online (GCash / bank): upload proof now</option><option value="online_later">I'll pay online later and upload proof then</option><option value="cash">I'll pay cash to the committee</option></select></label>
+<div id="proofBox" hidden style="margin-top:12px">
+<div class="g"><label>Amount paid (₱) *<input name="pay_amount" type="number" min="1" step="1" inputmode="numeric"></label>
+<label>Reference no.<input name="pay_ref"></label></div>
+<div class="ph" style="margin-top:12px"><div class="big" id="prPv" style="border-radius:12px">₱</div><div>
+<label class="btn s" for="prFile" id="prPick">Upload screenshot</label><input type="file" id="prFile" accept="image/*">
+<p class="note" id="prNote">Required: screenshot showing the amount and reference number.</p></div></div>
+</div></fieldset>
+<fieldset class="admf"><legend>Payment (treasurer)</legend><div class="g">
+<label>Amount paid so far (₱)<input name="paid" type="number" min="0" step="1" inputmode="numeric"></label>
+<label>Date paid<input name="paid_date" type="date"></label>
+<label>Received by<input name="rec_by"></label>
+<label class="full">Notes<textarea name="notes" rows="2"></textarea></label>
+</div>
+<p class="note" id="feeHint"></p></fieldset>
+<div class="row"><button type="button" class="btn" id="cancel">Cancel</button><button class="btn p" id="save">Save attendee</button></div>
+</form>
+</section>
+
+<section id="v-set" hidden>
+<form class="card" id="sf">
+<fieldset><legend>Registration fee (₱)</legend><div class="g">
+<label>Fee per attendee<input name="fee" type="number" min="0" required></label>
+<label class="full">Where to pay (shown to the family)<textarea name="info" rows="4" placeholder="e.g. GCash 0917 123 4567 (Juan Yu)&#10;BPI 1234 5678 90 (Juan Yu)"></textarea></label>
+</div><p class="note">Same fee for everyone. Covers 6 meals and the loot bag.</p></fieldset>
+<fieldset><legend>Children of Calixto Yu (the family branches)</legend>
+<label>One name per line, eldest first<textarea name="kids" rows="8" placeholder="e.g.&#10;Benito Yu&#10;Carmen Yu Tan"></textarea></label>
+<p class="note">These become the branch choices in the registration form and the family tree.</p></fieldset>
+<div class="row"><button class="btn p">Save settings</button></div>
+</form>
+<form class="card" id="pf" style="margin-top:14px">
+<fieldset><legend>Change committee passcode</legend><div class="g">
+<label>New passcode (8+ characters)<input name="np" type="password" minlength="8" required autocomplete="new-password"></label>
+</div></fieldset>
+<div class="row"><button type="button" class="btn" id="logout">Log out</button><button class="btn p">Change passcode</button></div>
+</form>
+</section>
+</main>
+
+<datalist id="hhList"></datalist><datalist id="parList"></datalist>
+<div class="dlg" id="dlg" hidden><div class="card"><p id="dlgMsg"></p><textarea class="csv" id="dlgTxt" hidden readonly></textarea><div class="row"><button class="btn" id="dlgNo">Cancel</button><button class="btn p" id="dlgYes">OK</button></div></div></div>
+
+<script>
+{
+const SB='https://lzktlzxuzerxqtrkonhf.supabase.co';
+const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx6a3Rsenh1emVyeHF0cmtvbmhmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg1NjAwMTYsImV4cCI6MjEwNDEzNjAxNn0.zp3bVPbxOCY1G5r2LcWAyKvktow62pMGr5ri7Pvx8dg';
+const H={apikey:KEY,Authorization:'Bearer '+KEY};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const peso=n=>'₱'+Math.round(n||0).toLocaleString('en-PH');
+const GEN={'1':'Child of Calixto Yu','2':'Grandchild','3':'Great-grandchild','4':'Great-great-grandchild','sp':'Spouse / in-law'};
+let cfg={fee:6000,kids:[],pay_info:''},people=[],pays=[],prBlob=null,pyBlob=null,code=null,editId=null,pendingPhoto=null;
+try{code=sessionStorage.getItem('reunionCode')}catch{}
+const isAdm=()=>!!code;
+
+/* api */
+const api=async(path,opt={})=>{const r=await fetch(SB+path,{...opt,headers:{...H,...(opt.body&&typeof opt.body==='string'?{'Content-Type':'application/json'}:{}),...(opt.headers||{})}});
+ const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch{}if(!r.ok)throw new Error((j&&(j.message||j.error))||('Error '+r.status));return j};
+const rpc=(fn,args)=>api('/rest/v1/rpc/'+fn,{method:'POST',body:JSON.stringify(args)});
+const photoUrl=p=>SB+'/storage/v1/object/public/reunion-photos/'+p.split('/').map(encodeURIComponent).join('/');
+
+const EVENT=new Date('2027-05-06T00:00:00');
+const age=b=>{if(!b)return null;const d=new Date(b+'T00:00:00');if(isNaN(d))return null;let a=EVENT.getFullYear()-d.getFullYear();const m=EVENT.getMonth()-d.getMonth();if(m<0||(m===0&&EVENT.getDate()<d.getDate()))a--;return a};
+const fee=()=>Number(cfg.fee)||0;
+const paid=p=>Number(p.paid)||0;
+const stat=p=>{const x=paid(p);return x>=fee()&&fee()>0?'ok':x>0?'part':'no'};
+const LBL={ok:'Paid',part:'Partial',no:'Unpaid'};
+const chk=p=>p.pay_status==='pending'&&stat(p)!=='ok';
+const payInfo=()=>`Registration fee: ${peso(fee())} per person (6 meals and loot bag).`+(cfg.pay_info?'\nWhere to pay:\n'+cfg.pay_info:'');
+const okPhoto=p=>/^uploads\/[A-Za-z0-9_.-]+$/.test(p||'');
+const initials=p=>esc(((p.nick||p.name||'?').trim()[0]||'?').toUpperCase());
+const avatar=(p,c)=>okPhoto(p.photo)?`<img class="${c}" src="${esc(photoUrl(p.photo))}" alt="" loading="lazy">`:`<div class="${c}">${initials(p)}</div>`;
+const norm=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' ');
+const branchList=()=>[...new Set([...(cfg.kids||[]),...people.map(p=>p.branch).filter(Boolean)])];
+
+/* dialog */
+const ask=(msg,txt,confirmOnly)=>new Promise(r=>{$('#dlgMsg').textContent=msg;const t=$('#dlgTxt');t.hidden=!txt;t.value=txt||'';$('#dlgNo').hidden=!confirmOnly;$('#dlg').hidden=false;
+ const done=v=>{$('#dlg').hidden=true;$('#dlgYes').onclick=$('#dlgNo').onclick=null;r(v)};$('#dlgYes').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false);if(txt){t.focus();t.select()}});
+
+/* tabs */
+const VIEWS=['paid','tree','form','proof','list','pay','sum','set','login'];
+const show=v=>{if(!isAdm()&&['list','pay','sum','set'].includes(v))v='login';if(isAdm()&&v==='login')v='list';
+ for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.v===v);for(const s of VIEWS)$('#v-'+s).hidden=s!==v;
+ if(v==='form'&&!editId)fillForm({});if(v==='proof')fillProof();if(v==='set'){$('#sf').info.value=cfg.pay_info||'';$('#sf').fee.value=fee();$('#sf').kids.value=(cfg.kids||[]).join('\n')}
+ const h=v==='paid'?'':'#'+(v==='form'?'register':v);if(location.hash!==h)history.replaceState(null,'',location.pathname+h);window.scrollTo({top:0})};
+for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('click',()=>{if(b.dataset.v==='form')editId=null;show(b.dataset.v)});
+const applyAccess=()=>{for(const b of document.querySelectorAll('.tabs .adm'))b.hidden=!isAdm();$('#loginTab').hidden=isAdm();for(const f of document.querySelectorAll('.admf'))f.hidden=!isAdm()};
+
+/* data */
+const load=async()=>{const st=$('#status');
+ try{const [c,rows]=await Promise.all([api('/rest/v1/reunion_config?select=fee,kids,pay_info&id=eq.1'),
+   isAdm()?rpc('reunion_admin_list',{p_code:code}):api('/rest/v1/reunion_attendees?select=id,name,nick,household,branch,gen,parent,photo,paid,pay_status&order=name')]);
+  pays=isAdm()?(await rpc('reunion_admin_payments',{p_code:code})||[]):[];
+  if(c&&c[0])cfg={fee:Number(c[0].fee)||0,kids:c[0].kids||[],pay_info:c[0].pay_info||''};people=rows||[];
+  st.textContent=isAdm()?'Committee view. Updates every 30 seconds.':'Updates every 30 seconds.';render()}
+ catch(e){if(isAdm()&&/passcode/i.test(e.message)){logout();ask('Your committee passcode has changed. Please log in again.');return}st.textContent="Can't reach the list right now. Check your connection."}};
+setInterval(()=>{if(!document.hidden&&$('#v-form').hidden)load()},30000);
+
+/* render */
+const render=()=>{
+ const tot=people.length,full=people.filter(p=>stat(p)==='ok').length,col=people.reduce((s,p)=>s+paid(p),0),exp=tot*fee();
+ $('#tReg').textContent=tot;$('#tPaid').textContent=full;$('#tCol').textContent=peso(col);$('#tBal').textContent=peso(Math.max(0,exp-col));
+ const hhs=[...new Set(people.map(p=>p.household).filter(Boolean))].sort();$('#hhList').innerHTML=hhs.map(b=>`<option value="${esc(b)}">`).join('');
+ const fb=$('#fBranch'),cur=fb.value;fb.innerHTML='<option value="">All branches</option>'+branchList().map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
+ if($('#v-form').hidden)fillBranches();renderPaid();renderTree();if(isAdm()){renderList();renderSum(col,exp);renderPays()}
+ if($('#v-proof').hidden===false&&!$('#pyf').hh.value)fillProof()};
+
+const nameRow=p=>`<div class="pr" style="padding:8px 0">${avatar(p,'av')}<div class="n">${esc(p.name)}${p.nick?` <i>“${esc(p.nick)}”</i>`:''}</div><div class="m">${esc(p.household||'')}${chk(p)?' · proof sent, being checked':stat(p)==='part'?' · partial, balance '+peso(fee()-paid(p)):''}</div></div>`;
+const renderPaid=()=>{const q=$('#q2').value.trim().toLowerCase();
+ const rows=people.filter(p=>!q||[p.name,p.nick,p.household].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+ const P=rows.filter(p=>stat(p)==='ok'),U=rows.filter(p=>stat(p)!=='ok');
+ $('#hPaid').textContent=`Paid (${P.length})`;$('#hUn').textContent=`Not yet paid (${U.length})`;
+ $('#lPaid').innerHTML=P.length?P.map(nameRow).join(''):'<p class="note">No one yet.</p>';
+ $('#lUn').innerHTML=U.length?U.map(nameRow).join(''):'<p class="note">'+(people.length?'Everyone here has paid.':'No registrations yet.')+'</p>';
+ $('#payNote').textContent=`Registration fee: ${peso(fee())} per person, covering 6 meals and the loot bag. Paid online? Tap “Upload payment proof”. Paying cash? The committee will update your status.`};
+
+const renderTree=()=>{const brs=branchList();
+ if(!brs.length){$('#tree').innerHTML='<div class="empty card">The family tree appears here once people register.</div>';return}
+ const item=(p,sp,ghost)=>`<div class="ti${ghost?' ghost':''}">${avatar(p,'av')}<div><div class="n">${esc(p.name)}${sp.map(s=>' &amp; '+esc(s.name)).join('')}</div><div class="m">${ghost?'Not registered':esc(GEN[p.gen]||'')}${sp.length?' · with spouse':''}</div></div></div>`;
+ $('#tree').innerHTML=brs.map(br=>{const mem=people.filter(p=>p.branch===br),line=mem.filter(p=>p.gen!=='sp'),sp=mem.filter(p=>p.gen==='sp');
+  const key=p=>[norm(p.name),norm(p.nick)].filter(Boolean),spOf=p=>sp.filter(s=>key(p).includes(norm(s.parent))),kidsOf=p=>line.filter(c=>c!==p&&key(p).includes(norm(c.parent)));
+  const used=new Set();
+  const node=(p,d)=>{if(used.has(p)||d>6)return'';used.add(p);spOf(p).forEach(s=>used.add(s));const ch=kidsOf(p).sort((a,b)=>(a.gen||'').localeCompare(b.gen||'')||(a.name||'').localeCompare(b.name||''));return `<div class="tn">${item(p,spOf(p))}${ch.map(c=>node(c,d+1)).join('')}</div>`};
+  const head=line.find(p=>p.gen==='1'&&norm(p.name)===norm(br))||line.find(p=>p.gen==='1');let html='';
+  if(head)html=node(head,0);else{const ch=line.filter(c=>norm(c.parent)===norm(br)||c.gen==='2'&&!line.some(x=>key(x).includes(norm(c.parent))));html=`<div class="tn">${item({name:br,gen:'1'},[],true)}${ch.map(c=>node(c,1)).join('')}</div>`}
+  const loose=[...line,...sp].filter(p=>!used.has(p));
+  if(loose.length)html+=`<p class="note" style="margin:10px 0 4px">Parent not matched yet (check the spelling of the parent's name):</p>`+loose.map(p=>`<div class="tn">${item(p,[])}</div>`).join('');
+  return `<div class="hh tb"><h3>${esc(br)}<small>${mem.length} registered</small></h3><div class="body">${html}</div></div>`}).join('')};
+
+const renderList=()=>{const q=$('#q').value.trim().toLowerCase(),br=$('#fBranch').value,fp=$('#fPay').value;
+ const rows=people.filter(p=>(!q||[p.name,p.nick,p.household,p.parent].join(' ').toLowerCase().includes(q))&&(!br||p.branch===br)&&(!fp||stat(p)===fp));
+ if(!people.length){$('#list').innerHTML='<div class="empty card"><h3>No one registered yet</h3><p>Share the registration link with the family.</p></div>';return}
+ if(!rows.length){$('#list').innerHTML='<div class="empty">No attendees match this search.</div>';return}
+ const groups={};for(const p of rows){const k=p.household||'No household set';(groups[k]=groups[k]||[]).push(p)}
+ $('#list').innerHTML=Object.keys(groups).sort().map(k=>{const g=groups[k].sort((a,b)=>(a.name||'').localeCompare(b.name||''));const bal=g.reduce((s,p)=>s+Math.max(0,fee()-paid(p)),0);
+  return `<div class="hh"><h3>${esc(k)}<small>${g.length} ${g.length===1?'person':'people'} · ${bal?'balance '+peso(bal):'all paid'}</small></h3>`+
+  g.map(p=>{const s=stat(p),a=age(p.bday);return `<div class="pr">${avatar(p,'av')}<div class="n">${esc(p.name)}${p.nick?` <i>“${esc(p.nick)}”</i>`:''}<span class="pill ${s}">${LBL[s]}</span>${chk(p)?'<span class="pill chk">Proof to check</span>':''}</div>
+  <div class="m">${[GEN[p.gen]&&esc(GEN[p.gen]),p.branch&&'Branch: '+esc(p.branch),a!=null&&'Age '+a,'Paid '+peso(paid(p)),p.phone&&esc(p.phone)].filter(Boolean).join(' · ')}</div>
+  <div class="acts">${s!=='ok'?`<button class="btn s" data-pay="${esc(p.id)}">Mark paid</button>`:''}<button class="btn s" data-ed="${esc(p.id)}">Edit</button></div></div>`}).join('')+'</div>'}).join('')};
+
+const bars=(obj,max)=>Object.entries(obj).sort((a,b)=>b[1].n-a[1].n).map(([k,v])=>`<div class="br"><span>${esc(k)}</span><div class="track"><i style="width:${(v.paid/max*100).toFixed(1)}%"></i><i style="width:${((v.n-v.paid)/max*100).toFixed(1)}%"></i></div><b>${v.paid}/${v.n}</b></div>`).join('');
+const renderSum=(col,exp)=>{if(!people.length){$('#sum').innerHTML='<div class="empty card">The summary fills in as people register.</div>';return}
+ const by=f=>{const o={};for(const p of people){const k=f(p)||'Not set';o[k]=o[k]||{n:0,paid:0};o[k].n++;if(stat(p)==='ok')o[k].paid++}return o};
+ const grp=p=>{const a=age(p.bday);return a==null?'':a<13?'Kids (0–12)':a<18?'Teens (13–17)':a<60?'Adults':'Seniors (60+)'};
+ const br=by(p=>p.branch),ag=by(grp),gn=by(p=>GEN[p.gen]),mx=o=>Math.max(...Object.values(o).map(v=>v.n),1);
+ const shirts={};for(const p of people)if(p.shirt)shirts[p.shirt]=(shirts[p.shirt]||0)+1;
+ const diets=people.filter(p=>p.diet&&!/^(none|n\/?a|no|wala)$/i.test(p.diet.trim())),pb=people.filter(p=>p.pb==='yes'),room=people.filter(p=>/need/i.test(p.stay||''));
+ const unpaid=people.filter(p=>stat(p)!=='ok').sort((a,b)=>paid(a)-paid(b));
+ $('#sum').innerHTML=`<div class="card"><h2>Money</h2><table><tbody>
+ <tr><td>Expected (${people.length} × ${peso(fee())})</td><td class="r">${peso(exp)}</td></tr><tr><td>Collected</td><td class="r">${peso(col)}</td></tr>
+ <tr><td><b>Still to collect</b></td><td class="r"><b>${peso(Math.max(0,exp-col))}</b></td></tr><tr><td>Collection rate</td><td class="r">${exp?Math.round(col/exp*100):0}%</td></tr></tbody></table></div>
+ <div class="card"><h2>By generation</h2>${bars(gn,mx(gn))}<p class="note">Dark bar = paid, light = not yet.</p></div>
+ <div class="card"><h2>By family branch</h2>${bars(br,mx(br))}</div>
+ <div class="card"><h2>By age group</h2>${bars(ag,mx(ag))}</div>
+ <div class="card"><h2>For the committees</h2><table><tbody>
+ <tr><td>Pickleball players (Harisson)</td><td class="r">${pb.length}</td></tr><tr><td>Need a room</td><td class="r">${room.length}</td></tr>
+ <tr><td>Food restrictions (Vanny)</td><td class="r">${diets.length}</td></tr><tr><td>Photos uploaded</td><td class="r">${people.filter(p=>okPhoto(p.photo)).length} of ${people.length}</td></tr></tbody></table>
+ ${diets.length?'<p class="note">'+diets.map(p=>esc(p.nick||p.name)+': '+esc(p.diet)).join(' · ')+'</p>':''}</div>
+ <div class="card"><h2>Shirt sizes</h2>${Object.keys(shirts).length?'<table><tbody>'+Object.entries(shirts).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v}</td></tr>`).join('')+'</tbody></table>':'<p class="note">No sizes yet.</p>'}</div>
+ <div class="card"><h2>Unpaid and partial (${unpaid.length})</h2>${unpaid.length?'<table><tbody>'+unpaid.slice(0,80).map(p=>`<tr><td>${esc(p.name)}<br><span class="note">${esc(p.phone||'')}</span></td><td class="r">${peso(fee()-paid(p))}</td></tr>`).join('')+'</tbody></table>':'<p class="note">Everyone is paid.</p>'}</div>`};
+
+/* payments (committee) */
+const proofUrl=p=>SB+'/storage/v1/object/public/reunion-proofs/'+p.split('/').map(encodeURIComponent).join('/');
+const okProof=p=>/^proofs\/[A-Za-z0-9_.-]+$/.test(p||'');
+const renderPays=()=>{const pend=pays.filter(x=>x.status==='pending'),done=pays.filter(x=>x.status!=='pending');
+ $('#payTab').textContent=pend.length?`Payments (${pend.length})`:'Payments';
+ const card=(x,act)=>`<div class="card" style="margin-bottom:12px"><div class="payc">${okProof(x.proof)?`<a href="${esc(proofUrl(x.proof))}" target="_blank" rel="noopener"><img src="${esc(proofUrl(x.proof))}" alt="Payment screenshot"></a>`:'<div></div>'}
+  <div><h3 style="font-size:18px">${esc(x.name)}</h3><p class="note" style="margin:2px 0 8px">${esc(x.household||'')}</p>
+  <table><tbody><tr><td>Amount</td><td class="r"><b>${peso(x.amount)}</b></td></tr><tr><td>Reference</td><td class="r">${esc(x.ref||'—')}</td></tr>
+  <tr><td>Sent</td><td class="r">${esc(new Date(x.created_at).toLocaleString('en-PH',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</td></tr>
+  ${act?'':`<tr><td>Status</td><td class="r"><span class="pill ${x.status==='approved'?'ok':'no'}">${x.status==='approved'?'Approved':'Rejected'}</span></td></tr>`}</tbody></table>
+  ${act?`<div class="row" style="justify-content:flex-start"><button class="btn s p" data-ap="${esc(x.id)}">Approve</button><button class="btn s d" data-rj="${esc(x.id)}">Reject</button></div>`:''}
+  ${okProof(x.proof)?'<p class="note">Tap the screenshot to view it full size.</p>':''}</div></div></div>`;
+ $('#pays').innerHTML=`<h2 style="font-size:20px;margin-bottom:12px">To check (${pend.length})</h2>`+(pend.length?pend.map(x=>card(x,true)).join(''):'<p class="note">No proofs waiting. Cash payments: use “Mark paid” in Attendees.</p>')+
+  (done.length?`<h2 style="font-size:20px;margin:24px 0 12px">Checked</h2>`+done.slice(0,50).map(x=>card(x,false)).join(''):'')};
+$('#pays').addEventListener('click',async e=>{const a=e.target.closest('[data-ap]'),r=e.target.closest('[data-rj]');if(!a&&!r)return;
+ const x=pays.find(y=>y.id===(a||r).dataset[a?'ap':'rj']);if(!x)return;
+ if(!await ask(a?`Approve ${peso(x.amount)} from ${x.name}? It will be added to their paid amount.`:`Reject this proof from ${x.name}? Contact them about the problem.`,'',true))return;
+ try{await rpc('reunion_admin_decide',{p_code:code,p_payment:x.id,p_approve:!!a});await load()}catch(err){ask('Could not save: '+err.message)}});
+
+/* proof uploads (public) */
+const imgPrep=async(file,note)=>{if(!/^image\//.test(file.type)){ask('Please choose a screenshot image (JPG or PNG).');return null}
+ note.textContent='Preparing…';const b=await shrinkTo(file,1600);if(b.size>5e6){note.textContent='';ask('That image is too big. Please choose a smaller one.');return null}note.textContent='Screenshot ready. It uploads when you submit.';return b};
+const preview=(id,blob)=>{const el=$(id);const img=document.createElement('img');img.className='big';img.id=id.slice(1);img.style.borderRadius='12px';img.alt='';img.src=URL.createObjectURL(blob);el.replaceWith(img)};
+const uploadTo=async(bucket,folder,blob)=>{const type=/^image\/(jpeg|png|webp)$/.test(blob.type)?blob.type:'image/jpeg',ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[type];
+ const path=folder+'/'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))+'.'+ext;
+ await api('/storage/v1/object/'+bucket+'/'+path,{method:'POST',body:blob,headers:{'Content-Type':type,'x-upsert':'false'}});return path};
+const PY=$('#pyf');
+const fillProof=()=>{$('#pyInfo').textContent=payInfo();const un=people.filter(p=>stat(p)!=='ok');const hhs=[...new Set(un.map(p=>p.household||'(No household)'))].sort();
+ const cur=PY.hh.value;PY.hh.innerHTML='<option value="">'+(hhs.length?'Choose your household…':'Everyone registered has paid')+'</option>'+hhs.map(h=>`<option${h===cur?' selected':''}>${esc(h)}</option>`).join('');whoList()};
+const whoList=()=>{const h=PY.hh.value;const un=people.filter(p=>stat(p)!=='ok'&&(p.household||'(No household)')===h);
+ $('#pyWho').innerHTML=h?'<p class="note" style="margin:0 0 4px">Who is this payment for?</p>'+un.map(p=>`<label class="ck"><input type="checkbox" value="${esc(p.id)}" checked> ${esc(p.name)}${chk(p)?' <span class="pill chk">proof already sent</span>':''}</label>`).join(''):'';setAmt()};
+const setAmt=()=>{const n=$('#pyWho').querySelectorAll('input:checked').length;PY.amount.value=n?n*fee():''};
+PY.hh.addEventListener('change',whoList);$('#pyWho').addEventListener('change',setAmt);
+$('#goProof').addEventListener('click',()=>show('proof'));
+$('#pyCancel').addEventListener('click',()=>{PY.reset();pyBlob=null;show('paid')});
+$('#pyFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;pyBlob=await imgPrep(f,$('#pyNote'));if(pyBlob)preview('#pyPv',pyBlob)});
+PY.addEventListener('submit',async e=>{e.preventDefault();const ids=[...$('#pyWho').querySelectorAll('input:checked')].map(i=>i.value),amt=Number(PY.amount.value)||0;
+ const miss=[];if(!ids.length)miss.push('who the payment is for');if(amt<=0)miss.push('amount');if(!pyBlob)miss.push('screenshot');
+ if(miss.length)return ask('Please complete: '+miss.join(', ')+'.');
+ const btn=$('#pySave');btn.disabled=true;btn.textContent='Uploading…';
+ try{const path=await uploadTo('reunion-proofs','proofs',pyBlob);const each=Math.round(amt/ids.length*100)/100;
+  for(const id of ids)await rpc('reunion_submit_payment',{p_attendee:id,p_amount:each,p_ref:PY.ref.value.trim(),p_proof:path});
+  PY.reset();pyBlob=null;$('#pyFile').value='';const pv=$('#pyPv');pv.outerHTML='<div class="big" id="pyPv" style="border-radius:12px">₱</div>';$('#pyNote').textContent='Required: GCash or bank screenshot showing the amount and reference number.';
+  await load();show('paid');ask('Thank you! Your proof was sent. The committee will check it and mark you as paid.')}
+ catch(err){ask('Could not send: '+err.message)}finally{btn.disabled=false;btn.textContent='Submit proof'}});
+
+/* form */
+const F=$('#f');
+const fillBranches=()=>{const sel=F.branch,cur=sel.value,list=branchList();sel.innerHTML='<option value="">'+(list.length?'Choose…':'Branches not set yet')+'</option>'+list.map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('')};
+const genUI=resetPar=>{const g=F.gen.value,br=F.branch.value,lbl=$('#parLbl'),inp=F.parent;
+ if(g==='1'){lbl.textContent='Parent';inp.value='Calixto Yu';inp.readOnly=true;if(br&&!F.name.value)F.name.value=br}
+ else{if(inp.readOnly){inp.value='';inp.readOnly=false}lbl.textContent=g==='sp'?'Married to (name of the Yu descendant) *':"Parent's name (the Yu-line parent) *";if(resetPar&&inp.value==='Calixto Yu')inp.value=''}
+ const want=g==='sp'?['1','2','3','4']:g==='2'?['1']:g==='3'?['2']:g==='4'?['3']:[];let names=people.filter(p=>(!br||p.branch===br)&&want.includes(p.gen)).map(p=>p.name);
+ if(g==='2'&&br&&!names.includes(br))names.unshift(br);$('#parList').innerHTML=[...new Set(names)].map(n=>`<option value="${esc(n)}">`).join('')};
+const fillForm=p=>{F.reset();F.photo.value='';fillBranches();for(const el of F.elements)if(el.name&&p[el.name]!=null)el.value=p[el.name];
+ $('#save').textContent=editId?'Save changes':'Submit registration';let del=$('#delBtn');
+ if(editId&&!del){del=document.createElement('button');del.type='button';del.id='delBtn';del.className='btn d';del.textContent='Delete';$('#cancel').before(del);del.addEventListener('click',remove)}else if(!editId&&del)del.remove();
+ $('#cancel').hidden=!editId;$('#regPayInfo').textContent=payInfo();prBlob=null;$('#prFile').value='';{const pv=$('#prPv');if(pv.tagName==='IMG')pv.outerHTML='<div class="big" id="prPv" style="border-radius:12px">₱</div>'}$('#prNote').textContent='Required: screenshot showing the amount and reference number.';payUI();genUI(false);pendingPhoto=null;$('#phFile').value='';showPhoto(p);hint()};
+const hint=()=>{const a=age(F.bday.value);$('#feeHint').textContent=`${a!=null?'Age on May 6, 2027: '+a+'. ':''}Registration fee: ${peso(fee())}.`};
+F.bday.addEventListener('input',hint);
+const payUI=()=>{const on=F.pay_method.value==='online_now'&&!isAdm();$('#proofBox').hidden=!on;if(on&&!F.pay_amount.value)F.pay_amount.value=fee()};
+F.pay_method.addEventListener('change',payUI);
+$('#prFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;prBlob=await imgPrep(f,$('#prNote'));if(prBlob)preview('#prPv',prBlob)});F.gen.addEventListener('change',()=>genUI(true));F.branch.addEventListener('change',()=>genUI(false));
+const showPhoto=p=>{const pv=$('#pv');if(pendingPhoto){pv.outerHTML=`<img class="big" id="pv" alt="">`;$('#pv').src=URL.createObjectURL(pendingPhoto)}
+ else pv.outerHTML=avatar({photo:F.photo.value,name:F.name.value||p.name,nick:F.nick.value||p.nick},'big').replace('class="big"','class="big" id="pv"');
+ const has=!!(pendingPhoto||F.photo.value);$('#phDel').hidden=!has;$('#phPick').textContent=has?'Change photo':'Upload photo'};
+const shrinkTo=async(file,max)=>{try{const img=await createImageBitmap(file);const s=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.85))}catch{return file}};
+const shrink=f=>shrinkTo(f,900);
+$('#phFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;if(!/^image\//.test(f.type))return ask('Please choose a photo (JPG or PNG).');
+ $('#phNote').textContent='Preparing photo…';pendingPhoto=await shrink(f);if(pendingPhoto.size>5e6){pendingPhoto=null;$('#phNote').textContent='';return ask('That photo is too big. Please choose a smaller one.')}
+ $('#phNote').textContent='Photo ready. It uploads when you submit.';showPhoto({})});
+$('#phDel').addEventListener('click',()=>{pendingPhoto=null;F.photo.value='';$('#phFile').value='';$('#phNote').textContent='Photo removed. A photo is required.';showPhoto({})});
+$('#cancel').addEventListener('click',()=>{editId=null;show('list')});
+const uploadPhoto=blob=>uploadTo('reunion-photos','uploads',blob);
+F.addEventListener('submit',async e=>{e.preventDefault();
+ const d={};for(const el of F.elements)if(el.name)d[el.name]=el.value.trim();
+ const req=isAdm()?[F.name]:[...F.querySelectorAll('[required]')];
+ const missing=req.filter(el=>!el.value.trim()).map(el=>el.closest('label').firstChild.textContent.replace('*','').trim());
+ if(!isAdm()&&!pendingPhoto&&!okPhoto(d.photo))missing.unshift('Photo');
+ if(!isAdm()&&d.pay_method==='online_now'){if(!(Number(d.pay_amount)>0))missing.push('Amount paid');if(!prBlob)missing.push('Payment screenshot')}
+ if(missing.length)return ask('Please complete every field before submitting. Missing: '+missing.join(', ')+'.');
+ const btn=$('#save');btn.disabled=true;
+ try{if(pendingPhoto){btn.textContent='Uploading photo…';d.photo=await uploadPhoto(pendingPhoto);pendingPhoto=null}
+  if(!isAdm()&&d.pay_method==='online_now'){btn.textContent='Uploading proof…';d.pay_proof=await uploadTo('reunion-proofs','proofs',prBlob)}
+  btn.textContent='Saving…';
+  if(isAdm()){d.id=editId||'';d.paid=Number(d.paid)||0;await rpc('reunion_admin_save',{p_code:code,p:d})}
+  else await rpc('reunion_register',{p:d});
+  const was=editId;editId=null;prBlob=null;await load();
+  if(!was&&await ask(`${d.name} is registered! Register another member of the same household?`,'',true)){show('form');F.household.value=d.household;F.branch.value=d.branch;genUI(false);F.name.focus()}
+  else show(was?'list':'paid')}
+ catch(err){ask('Could not save: '+err.message.replace(/^Missing field: (\w+)/,'please fill in $1')+'.')}
+ finally{btn.disabled=false;btn.textContent=editId?'Save changes':'Submit registration'}});
+async function remove(){const p=people.find(x=>x.id===editId);if(!p||!await ask(`Delete ${p.name}? This can't be undone.`,'',true))return;
+ try{await rpc('reunion_admin_delete',{p_code:code,p_id:editId});editId=null;await load();show('list')}catch(err){ask('Could not delete: '+err.message)}}
+$('#list').addEventListener('click',async e=>{const ed=e.target.closest('[data-ed]'),pay=e.target.closest('[data-pay]');
+ if(ed){editId=ed.dataset.ed;show('form');fillForm(people.find(p=>p.id===editId)||{})}
+ if(pay){const p=people.find(x=>x.id===pay.dataset.pay);if(!p||!await ask(`Mark ${p.name} as paid (${peso(fee())})?`,'',true))return;
+  try{await rpc('reunion_admin_pay',{p_code:code,p_id:p.id,p_amount:fee()});await load()}catch(err){ask('Could not save: '+err.message)}}});
+for(const id of['#q','#fBranch','#fPay'])$(id).addEventListener('input',renderList);
+$('#q2').addEventListener('input',renderPaid);
+
+/* committee */
+const logout=()=>{code=null;try{sessionStorage.removeItem('reunionCode')}catch{}applyAccess();load();show('paid')};
+$('#logout').addEventListener('click',logout);
+$('#lf').addEventListener('submit',async e=>{e.preventDefault();const c=$('#lf').code.value;
+ try{await rpc('reunion_admin_list',{p_code:c});code=c;try{sessionStorage.setItem('reunionCode',c)}catch{}$('#lf').reset();applyAccess();await load();show('list')}
+ catch{ask('Wrong passcode. Please try again.')}});
+$('#sf').addEventListener('submit',async e=>{e.preventDefault();const kids=$('#sf').kids.value.split('\n').map(x=>x.trim()).filter(Boolean);
+ try{await rpc('reunion_admin_config',{p_code:code,p_fee:Number($('#sf').fee.value)||0,p_kids:kids,p_info:$('#sf').info.value.trim()});await load();ask('Settings saved.')}catch(err){ask('Could not save: '+err.message)}});
+$('#pf').addEventListener('submit',async e=>{e.preventDefault();const np=$('#pf').np.value;
+ try{await rpc('reunion_admin_set_code',{p_code:code,p_new:np});code=np;try{sessionStorage.setItem('reunionCode',np)}catch{}$('#pf').reset();ask('Passcode changed. Share the new one with the committee.')}catch(err){ask('Could not change: '+err.message)}});
+$('#csvBtn').addEventListener('click',async()=>{const cols=['household','name','nick','gen','branch','parent','bday','phone','emerg','arr','dep','stay','shirt','diet','pb','paid_date','rec_by','notes'];
+ const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const csv=[[...cols,'age','fee','paid','balance','status'].join(',')].concat(people.map(p=>[...cols.map(c=>q(c==='gen'?GEN[p.gen]:p[c])),age(p.bday)??'',fee(),paid(p),fee()-paid(p),LBL[stat(p)]].join(','))).join('\n');
+ try{await navigator.clipboard.writeText(csv);ask('Copied. Paste into Excel or Google Sheets.')}catch{ask('Copy the text below and paste it into a spreadsheet.',csv)}});
+
+/* start */
+applyAccess();
+const fromHash=()=>{const h=location.hash.slice(1);show(h==='register'?'form':VIEWS.includes(h)?h:'paid')};
+window.addEventListener('hashchange',fromHash);
+fromHash();load();
+}
+
+</script>
+</body>
+</html>
