@@ -7,7 +7,7 @@ Registration, payments and family tree for the Calixto Yu family reunion, May 6â
 - **Database setup:** see `supabase/reunion.sql` (the committee passcode is set separately and is never stored in this repo)
 
 ## Pages
-- `/` Who's paid (public)
+- `/` Payment status (public)
 - `/#tree` Family tree (public)
 - `/#register` Registration form (public, every field required)
 - `/#proof` Upload online payment proof (public)
