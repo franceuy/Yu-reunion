@@ -333,8 +333,9 @@ const renderTree=()=>{const brs=branchList();
   const node=(p,d)=>{if(used.has(p)||d>6)return'';used.add(p);spOf(p).forEach(s=>used.add(s));const ch=kidsOf(p).sort((a,b)=>(a.gen||'').localeCompare(b.gen||'')||(a.name||'').localeCompare(b.name||''));return `<div class="tn">${item(p,spOf(p))}${ch.map(c=>node(c,d+1)).join('')}</div>`};
   const head=line.find(p=>p.gen==='1'&&norm(p.name)===norm(br))||line.find(p=>p.gen==='1');let html='';
   if(head)html=node(head,0);else{const ch=line.filter(c=>norm(c.parent)===norm(br)||c.gen==='2'&&!line.some(x=>key(x).includes(norm(c.parent))));html=`<div class="tn">${item({name:br,gen:'1'},[],true)}${ch.map(c=>node(c,1)).join('')}</div>`}
-  const loose=[...line,...sp].filter(p=>!used.has(p));
-  if(loose.length)html+=`<p class="note" style="margin:10px 0 4px">Parent not matched yet (check the spelling of the parent's name):</p>`+loose.map(p=>`<div class="tn">${item(p,[])}</div>`).join('');
+  const lo=line.filter(p=>!used.has(p)),ls=sp.filter(p=>!used.has(p));
+  if(lo.length)html+=`<p class="note" style="margin:10px 0 4px">Parent not matched yet (check the spelling of the parent's name):</p>`+lo.map(p=>`<div class="tn">${item(p,[])}</div>`).join('');
+  if(ls.length)html+=`<p class="note" style="margin:10px 0 4px">Spouse not matched yet (their partner hasn't registered, or the name is spelled differently):</p>`+ls.map(p=>`<div class="tn"><div class="ti">${avatar(p,'av')}<div><div class="n">${esc(p.name)}</div><div class="m">Married to ${esc(p.parent)}</div></div></div></div>`).join('');
   return `<div class="hh tb"><h3>${esc(br)}<small>${mem.length} registered</small></h3><div class="body">${html}</div></div>`}).join('')};
 
 const renderList=()=>{const q=$('#q').value.trim().toLowerCase(),br=$('#fBranch').value,fp=$('#fPay').value;
