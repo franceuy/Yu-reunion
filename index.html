@@ -138,6 +138,7 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 <button role="tab" data-v="form" aria-selected="false">+ Register</button>
 <button role="tab" data-v="list" aria-selected="false" class="adm">Attendees</button>
 <button role="tab" data-v="pay" aria-selected="false" class="adm" id="payTab">Payments</button>
+<button role="tab" data-v="spon" aria-selected="false" class="adm">Sponsors</button>
 <button role="tab" data-v="exp" aria-selected="false" class="adm">Expenses</button>
 <button role="tab" data-v="sum" aria-selected="false" class="adm">Summary</button>
 <button role="tab" data-v="set" aria-selected="false" class="adm">Settings</button>
@@ -180,6 +181,30 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 <p class="note" id="pyNote">Required: GCash or bank screenshot showing the amount and reference number.</p></div></div>
 </fieldset>
 <div class="row"><button type="button" class="btn" id="pyCancel">Cancel</button><button class="btn p" id="pySave">Submit proof</button></div>
+</form>
+</section>
+
+<section id="v-spon" hidden>
+<div class="sum" id="sponTop"></div>
+<div class="row" style="justify-content:flex-start;margin:14px 0"><button class="btn p" id="addSpon" type="button">+ Add sponsor</button><button class="btn s" id="sponCsv" type="button">Copy sponsors (CSV)</button></div>
+<div id="sponList"></div>
+</section>
+
+<section id="v-sponf" hidden>
+<form class="card" id="sf2" novalidate style="max-width:640px">
+<fieldset><legend id="sfTitle">Add sponsor</legend><div class="g">
+<label class="full">Sponsor name *<input name="name" maxlength="200" placeholder="Person, family or business"></label>
+<label>Cash amount (₱)<input name="amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0 if in-kind only"></label>
+<label>Date received *<input name="given_on" type="date"></label>
+<label class="full">In-kind donation<input name="in_kind" maxlength="300" placeholder="e.g. 2 lechon, raffle prizes, van for transport"></label>
+<label>Received by<input name="received_by"></label>
+<label>Notes<input name="notes"></label>
+</div>
+<div class="ph" style="margin-top:12px"><div class="big" id="sPv" style="border-radius:12px">₱</div><div>
+<label class="btn s" for="sFile">Attach photo / proof</label><input type="file" id="sFile" accept="image/*">
+<button type="button" class="btn s d" id="sDel" hidden>Remove</button><input type="hidden" name="proof">
+<p class="note" id="sNote">Deposit slip, transfer screenshot or photo of the item (optional).</p></div></div></fieldset>
+<div class="row"><button type="button" class="btn" id="sfCancel">Cancel</button><button class="btn p" id="sfSave">Save sponsor</button></div>
 </form>
 </section>
 
@@ -321,7 +346,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const peso=n=>'₱'+Math.round(n||0).toLocaleString('en-PH');
 const GEN={'1':'Child of Calixto Yu','2':'Grandchild','3':'Great-grandchild','4':'Great-great-grandchild','sp':'Spouse / in-law'};
-let fin={committees:[],expenses:[]},eBlob=null,expEdit=null,cfg={fee:6000,kids:[],pay_info:''},news=[],nBlob=null,people=[],pays=[],prBlob=null,pyBlob=null,code=null,editId=null,pendingPhoto=null;
+let fin={committees:[],expenses:[],sponsors:[]},sBlob=null,sponEdit=null,eBlob=null,expEdit=null,cfg={fee:6000,kids:[],pay_info:''},news=[],nBlob=null,people=[],pays=[],prBlob=null,pyBlob=null,code=null,editId=null,pendingPhoto=null;
 try{code=sessionStorage.getItem('reunionCode')}catch{}
 const isAdm=()=>!!code;
 
@@ -350,8 +375,8 @@ const ask=(msg,txt,confirmOnly)=>new Promise(r=>{$('#dlgMsg').textContent=msg;co
  const done=v=>{$('#dlg').hidden=true;$('#dlgYes').onclick=$('#dlgNo').onclick=null;r(v)};$('#dlgYes').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false);if(txt){t.focus();t.select()}});
 
 /* tabs */
-const VIEWS=['news','exp','expf','paid','tree','form','proof','list','pay','sum','set','login'];
-const show=v=>{if(!isAdm()&&['list','pay','sum','set','exp','expf'].includes(v))v='login';if(isAdm()&&v==='login')v='list';
+const VIEWS=['news','spon','sponf','exp','expf','paid','tree','form','proof','list','pay','sum','set','login'];
+const show=v=>{if(!isAdm()&&['list','pay','sum','set','exp','expf','spon','sponf'].includes(v))v='login';if(isAdm()&&v==='login')v='list';
  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.v===v);for(const s of VIEWS)$('#v-'+s).hidden=s!==v;
  if(v==='form'&&!editId)fillForm({});if(v==='proof')fillProof();if(v==='set'){$('#sf').info.value=cfg.pay_info||'';$('#sf').fee.value=fee();$('#sf').kids.value=(cfg.kids||[]).join('\n')}
  const h=v==='news'?'':'#'+(v==='form'?'register':v);if(location.hash!==h)history.replaceState(null,'',location.pathname+h);window.scrollTo({top:0})};
@@ -376,7 +401,7 @@ const render=()=>{
  $('#tReg').textContent=tot;$('#tPaid').textContent=full;$('#tCol').textContent=peso(col);$('#tBal').textContent=peso(Math.max(0,exp-col));
  const hhs=[...new Set(people.map(p=>p.household).filter(Boolean))].sort();$('#hhList').innerHTML=hhs.map(b=>`<option value="${esc(b)}">`).join('');
  const fb=$('#fBranch'),cur=fb.value;fb.innerHTML='<option value="">All branches</option>'+branchList().map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
- fillBranches();renderPaid();renderTree();renderNews();if(isAdm()){renderList();renderSum(col,exp);renderPays();renderFin(col)}
+ fillBranches();renderPaid();renderTree();renderNews();if(isAdm()){renderList();renderSum(col,exp);renderPays();renderFin(col);renderSpon(col)}
  if($('#v-proof').hidden===false&&!$('#pyf').hh.value)fillProof()};
 
 const nameRow=p=>`<div class="pr" style="padding:8px 0">${avatar(p,'av')}<div class="n">${esc(p.name)}${p.nick?` <i>“${esc(p.nick)}”</i>`:''}</div><div class="m">${esc(p.household||'')}${chk(p)?' · proof sent, being checked':stat(p)==='part'?' · partial, balance '+peso(fee()-paid(p)):''}</div></div>`;
@@ -439,13 +464,16 @@ const cName=id=>(fin.committees.find(c=>c.id===id)||{}).name||'Unassigned';
 const ST={paid:['Paid','ok'],reimburse:['To reimburse','part'],reimbursed:['Reimbursed','chk']};
 const renderFin=col=>{const C=fin.committees,E=fin.expenses;
  const spent=E.reduce((s,e)=>s+Number(e.amount||0),0),owed=E.filter(e=>e.status==='reimburse').reduce((s,e)=>s+Number(e.amount||0),0),bud=C.reduce((s,c)=>s+Number(c.budget||0),0);
- const cash=col-E.filter(e=>e.status!=='reimburse').reduce((s,e)=>s+Number(e.amount||0),0);
+ const spc=(fin.sponsors||[]).reduce((s,x)=>s+Number(x.amount||0),0),funds=col+spc;
+ const cash=funds-E.filter(e=>e.status!=='reimburse').reduce((s,e)=>s+Number(e.amount||0),0);
  $('#finTop').innerHTML=`<div class="card"><h2>Money in and out</h2><table><tbody>
   <tr><td>Collected from registrations</td><td class="r">${peso(col)}</td></tr>
+  <tr><td>Cash from sponsors</td><td class="r">${peso(spc)}</td></tr>
+  <tr><td><b>Total funds</b></td><td class="r"><b>${peso(funds)}</b></td></tr>
   <tr><td>Spent so far</td><td class="r">${peso(spent)}</td></tr>
   <tr><td>Owed to members (to reimburse)</td><td class="r">${peso(owed)}</td></tr>
   <tr><td><b>Cash on hand</b></td><td class="r"><b class="${cash<0?'over':''}">${peso(cash)}</b></td></tr></tbody></table>
-  <p class="note">Cash on hand = collected minus expenses paid from reunion funds and reimbursements.</p></div>
+  <p class="note">Cash on hand = registrations + sponsors − expenses paid from reunion funds and reimbursements.</p></div>
   <div class="card"><h2>Budget</h2><table><tbody><tr><td>Total budget</td><td class="r">${peso(bud)}</td></tr><tr><td>Spent</td><td class="r">${peso(spent)}</td></tr>
   <tr><td><b>Remaining</b></td><td class="r"><b class="${bud-spent<0?'over':''}">${peso(bud-spent)}</b></td></tr>
   <tr><td>If everyone registered pays</td><td class="r">${peso(people.length*fee())}</td></tr></tbody></table>${bud?'':'<p class="note">Set each committee\'s budget under “Committees, heads & budgets” below.</p>'}</div>`;
@@ -490,6 +518,39 @@ $('#cmf').addEventListener('submit',async e=>{e.preventDefault();const rows=[...
  try{await rpc('reunion_admin_save_committees',{p_code:code,p:rows});delete $('#cmf').dataset.dirty;await load();ask('Committees saved.')}catch(err){ask('Could not save: '+err.message)}});
 $('#expCsv').addEventListener('click',async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  const csv=['Date,Committee,Description,Amount,Paid by,Status,Notes'].concat(fin.expenses.map(e=>[e.spent_on,q(cName(e.committee_id)),q(e.description),e.amount,q(e.paid_by),(ST[e.status]||ST.paid)[0],q(e.notes)].join(','))).join('\n');
+ try{await navigator.clipboard.writeText(csv);ask('Copied. Paste into Excel or Google Sheets.')}catch{ask('Copy the text below and paste it into a spreadsheet.',csv)}});
+
+/* sponsors (committee) */
+const renderSpon=col=>{const S=fin.sponsors||[],cash=S.reduce((s,x)=>s+Number(x.amount||0),0),kind=S.filter(x=>x.in_kind);
+ $('#sponTop').innerHTML=`<div class="card"><h2>Sponsorships</h2><table><tbody><tr><td>Sponsors</td><td class="r">${S.length}</td></tr>
+  <tr><td>Cash received</td><td class="r"><b>${peso(cash)}</b></td></tr><tr><td>In-kind donations</td><td class="r">${kind.length}</td></tr></tbody></table></div>
+  <div class="card"><h2>Total funds</h2><table><tbody><tr><td>Registrations</td><td class="r">${peso(col)}</td></tr><tr><td>Sponsors (cash)</td><td class="r">${peso(cash)}</td></tr>
+  <tr><td><b>Total collected</b></td><td class="r"><b>${peso(col+cash)}</b></td></tr></tbody></table><p class="note">Sponsor cash is added to the funds in the Expenses tab.</p></div>`;
+ $('#sponList').innerHTML='<div class="card">'+(S.length?S.map(x=>`<div class="ex"><div class="d">${esc(x.name)}</div><div class="a">${Number(x.amount)?peso(x.amount):'In-kind'}</div>
+  <div class="m">${esc(new Date(x.given_on+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}))}${x.in_kind?' · '+esc(x.in_kind):''}${x.received_by?' · received by '+esc(x.received_by):''}${x.notes?' · '+esc(x.notes):''}</div>
+  <div style="display:flex;gap:6px;justify-content:flex-end">${okProof(x.proof)?`<a class="btn s" href="${esc(proofUrl(x.proof))}" target="_blank" rel="noopener">Proof</a>`:''}<button class="btn s" data-xs="${esc(x.id)}">Edit</button></div></div>`).join(''):'<p class="note">No sponsors recorded yet.</p>')+'</div>'};
+const SF2=$('#sf2');
+const openSpon=x=>{sponEdit=x?x.id:null;SF2.reset();SF2.proof.value='';sBlob=null;$('#sFile').value='';
+ const d=x||{given_on:new Date(Date.now()+8*3600e3).toISOString().slice(0,10)};for(const el of SF2.elements)if(el.name&&d[el.name]!=null)el.value=d[el.name];
+ if(x&&!Number(x.amount))SF2.amount.value='';
+ $('#sfTitle').textContent=x?'Edit sponsor':'Add sponsor';$('#sfSave').textContent=x?'Save changes':'Save sponsor';
+ let del=$('#sfDelBtn');if(x&&!del){del=document.createElement('button');del.type='button';del.id='sfDelBtn';del.className='btn d';del.textContent='Delete';$('#sfCancel').before(del);del.addEventListener('click',delSpon)}else if(!x&&del)del.remove();
+ $('#sPv').outerHTML=okProof(SF2.proof.value)?`<img class="big" id="sPv" style="border-radius:12px" alt="" src="${esc(proofUrl(SF2.proof.value))}">`:'<div class="big" id="sPv" style="border-radius:12px">₱</div>';
+ $('#sDel').hidden=!okProof(SF2.proof.value);show('sponf')};
+$('#addSpon').addEventListener('click',()=>openSpon(null));
+$('#sponList').addEventListener('click',e=>{const b=e.target.closest('[data-xs]');if(b)openSpon(fin.sponsors.find(x=>x.id===b.dataset.xs))});
+$('#sfCancel').addEventListener('click',()=>show('spon'));
+$('#sFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;sBlob=await imgPrep(f,$('#sNote'));if(sBlob){preview('#sPv',sBlob);$('#sDel').hidden=false}});
+$('#sDel').addEventListener('click',()=>{sBlob=null;SF2.proof.value='';$('#sFile').value='';$('#sPv').outerHTML='<div class="big" id="sPv" style="border-radius:12px">₱</div>';$('#sDel').hidden=true});
+SF2.addEventListener('submit',async e=>{e.preventDefault();const d={};for(const el of SF2.elements)if(el.name)d[el.name]=el.value.trim();
+ if(!d.name)return ask("Please add the sponsor's name.");if(!(Number(d.amount)>0)&&!d.in_kind)return ask('Please enter a cash amount or what they donated.');
+ const btn=$('#sfSave');btn.disabled=true;
+ try{if(sBlob){btn.textContent='Uploading…';d.proof=await uploadTo('reunion-proofs','proofs',sBlob);sBlob=null}
+  d.id=sponEdit||'';await rpc('reunion_admin_save_sponsor',{p_code:code,p:d});await load();show('spon')}
+ catch(err){ask('Could not save: '+err.message)}finally{btn.disabled=false;btn.textContent=sponEdit?'Save changes':'Save sponsor'}});
+async function delSpon(){if(!await ask('Delete this sponsor?','',true))return;try{await rpc('reunion_admin_delete_sponsor',{p_code:code,p_id:sponEdit});await load();show('spon')}catch(err){ask('Could not delete: '+err.message)}}
+$('#sponCsv').addEventListener('click',async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const csv=['Date,Sponsor,Cash amount,In-kind,Received by,Notes'].concat((fin.sponsors||[]).map(x=>[x.given_on,q(x.name),x.amount,q(x.in_kind),q(x.received_by),q(x.notes)].join(','))).join('\n');
  try{await navigator.clipboard.writeText(csv);ask('Copied. Paste into Excel or Google Sheets.')}catch{ask('Copy the text below and paste it into a spreadsheet.',csv)}});
 
 /* updates */
