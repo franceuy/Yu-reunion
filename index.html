@@ -458,6 +458,11 @@ const okPhoto=p=>/^uploads\/[A-Za-z0-9_.-]+$/.test(p||'');
 const initials=p=>esc(((p.nick||p.name||'?').trim()[0]||'?').toUpperCase());
 const avatar=(p,c)=>okPhoto(p.photo)?`<img class="${c}" src="${esc(photoUrl(p.photo))}" alt="" loading="lazy">`:`<div class="${c}">${initials(p)}</div>`;
 const norm=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' ');
+const ROMAN=/^(ii|iii|iv|vi|vii|viii|ix)$/i;
+const capWord=w=>{if(!/[a-z]/i.test(w))return w;const lo=w===w.toLowerCase(),up=w===w.toUpperCase();if(!lo&&!up)return w;
+ if(ROMAN.test(w.replace(/[.,]/g,'')))return w.toUpperCase();const l=w.toLowerCase();if(/^(sr|jr)\.?$/.test(l))return l[0].toUpperCase()+l.slice(1);
+ return l.replace(/(^|[-'’(])([a-zà-ÿñ])/g,(m,a,c)=>a+c.toUpperCase())};
+const properName=v=>String(v||'').replace(/\s+/g,' ').trim().split(' ').map(capWord).join(' ');
 const same=(p,n)=>{const t=norm(n);if(!t)return false;if(norm(p.name)===t||norm(p.nick)===t)return true;const a=t.split(' '),b=norm(p.name).split(' ');return a.length>=2&&a.every(w=>b.includes(w))};
 const branchList=()=>[...new Set([...(cfg.kids||[]),...(cfg.kids2||[]),...people.map(p=>p.branch).filter(Boolean)])];
 
@@ -844,6 +849,7 @@ const fillForm=p=>{F.reset();F.photo.value='';fillBranches();
  F.local.value=p.arr===LOC_A?'yes':p.arr?'no':'';localUI();$('#cancel').hidden=!editId;$('#regPayInfo').textContent=payInfo();prBlob=null;$('#prFile').value='';{const pv=$('#prPv');if(pv.tagName==='IMG')pv.outerHTML='<div class="big" id="prPv" style="border-radius:12px">₱</div>'}$('#prNote').textContent='Required: screenshot showing the amount and reference number.';payUI();genUI(false);pendingPhoto=null;$('#phFile').value='';showPhoto(p);hint()};
 const hint=()=>{const a=age(F.bday.value);$('#feeHint').textContent=`${a!=null?'Age on May 6, 2027: '+a+'. ':''}Registration fee: ${peso(fee())}.`};
 F.bday.addEventListener('input',hint);
+for(const el of [F.name,F.nick,F.household,F.parent,$('#emName')])el.addEventListener('blur',()=>{if(!el.readOnly){const v=properName(el.value);if(v!==el.value)el.value=v}});
 $('#sizeBtn').addEventListener('click',()=>{$('#sizeDlg').hidden=false});$('#sizeClose').addEventListener('click',()=>{$('#sizeDlg').hidden=true});
 $('#sizeDlg').addEventListener('click',e=>{if(e.target.id==='sizeDlg')$('#sizeDlg').hidden=true});
 const LOC_A='Local resident',LOC_S='Own home (local)';
@@ -888,6 +894,7 @@ $('#phDel').addEventListener('click',()=>{pendingPhoto=null;F.photo.value='';$('
 $('#cancel').addEventListener('click',()=>{editId=null;show('list')});
 const uploadPhoto=blob=>uploadTo('reunion-photos','uploads',blob);
 F.addEventListener('submit',async e=>{e.preventDefault();
+ for(const el of [F.name,F.nick,F.household,F.parent,$('#emName')])if(!el.readOnly)el.value=properName(el.value);
  F.emerg.value=[$('#emName').value.trim(),$('#emNum').value.trim()].filter(Boolean).join(' - ');
  const d={};for(const el of F.elements)if(el.name)d[el.name]=el.value.trim();
  const req=isAdm()?[F.name]:[...F.querySelectorAll('[required]')];
