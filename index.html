@@ -135,6 +135,9 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 .nd.root{background:var(--sea);color:#fff;border-color:var(--sea);max-width:180px}.nd.root .av{width:72px;height:72px;border:2px solid #fff}.nd.root b{font-size:16px}.nd.root small{color:#d9eeee}
 .nd.wife{background:light-dark(#fff3ee,#3a2620);border:2px solid var(--coral);min-width:140px;max-width:200px}.nd.wife b{font-size:14px}
 .nd.br{border:2px solid var(--sea)}.nd.ghost{border-style:dashed;opacity:.75}
+.gd{margin-bottom:12px;padding:0;overflow:hidden}.gd summary{list-style:none;cursor:pointer;padding:16px 18px;font:700 18px Outfit,sans-serif;display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:56px}
+.gd summary::-webkit-details-marker{display:none}.gd summary::after{content:'+';font-size:24px;color:var(--sea);flex:none}.gd[open] summary::after{content:'−'}
+.gd img{display:block;width:100%;height:auto}.gd .pb{padding:14px 18px 18px}.gd .txt{white-space:pre-line;margin:0}.gd .txt a{color:var(--sea);font-weight:700}
 [hidden]{display:none!important}
 @media(max-width:700px){.tally{grid-template-columns:repeat(2,minmax(0,1fr))}.sum{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.g{grid-template-columns:minmax(0,1fr)}.pr{grid-template-columns:52px minmax(0,1fr)}.pr .av{grid-row:1/span 3;align-self:start}.pr .acts{grid-column:2;grid-row:auto;justify-content:flex-start}}
@@ -157,6 +160,7 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 <main>
 <div class="tabs" role="tablist">
 <button role="tab" data-v="news" aria-selected="true">Updates</button>
+<button role="tab" data-v="guide" aria-selected="false">Guide / FAQ</button>
 <button role="tab" data-v="paid" aria-selected="false">Payment status</button>
 <button role="tab" data-v="tree" aria-selected="false">Family tree</button>
 <button role="tab" data-v="form" aria-selected="false">+ Register</button>
@@ -172,7 +176,7 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 
 <section id="v-news">
 <div class="card cta"><div><h2>Registration is open</h2><p class="note" style="margin:4px 0 0">Register every member of your household on or before December 31, 2026.</p></div>
-<div class="row" style="margin:0;justify-content:flex-start"><a class="btn p" href="#register">Register now</a><a class="btn" href="#proof">Upload payment proof</a></div></div>
+<div class="row" style="margin:0;justify-content:flex-start"><a class="btn p" href="#register">Register now</a><a class="btn" href="#proof">Upload payment proof</a><a class="btn" href="#guide">Guide / FAQ</a></div></div>
 <form class="card admf" id="nf" style="margin-top:14px" novalidate>
 <fieldset><legend>Post an update (committee)</legend>
 <label>Title *<input name="title" maxlength="200"></label>
@@ -183,6 +187,21 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 <div class="row"><button class="btn p" id="nSave">Post update</button></div>
 </form>
 <div id="news" style="margin-top:14px"></div>
+</section>
+
+<section id="v-guide" hidden>
+<div id="guides"></div>
+<form class="card admf" id="gf" style="margin-top:14px" novalidate>
+<fieldset><legend id="gfTitle">Add a guide or FAQ (committee)</legend>
+<label>Title / question *<input name="title" maxlength="200" placeholder="e.g. What should I bring?"></label>
+<label style="margin-top:10px">Answer / details<textarea name="body" rows="6"></textarea></label>
+<input type="hidden" name="image"><input type="hidden" name="id"><input type="hidden" name="sort">
+<div class="ph" style="margin-top:12px"><div class="big" id="gPv" style="border-radius:12px">+</div><div>
+<label class="btn s" for="gFile">Add picture (optional)</label><input type="file" id="gFile" accept="image/*">
+<button type="button" class="btn s d" id="gDelImg" hidden>Remove picture</button>
+<p class="note" id="gNote">A poster, map or photo shown with the entry.</p></div></div></fieldset>
+<div class="row"><button type="button" class="btn" id="gCancel" hidden>Cancel edit</button><button class="btn p" id="gSave">Save</button></div>
+</form>
 </section>
 
 <section id="v-paid" hidden>
@@ -384,7 +403,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const peso=n=>'₱'+Math.round(n||0).toLocaleString('en-PH');
 const GEN={'1':'Child of Calixto Yu','2':'Grandchild','3':'Great-grandchild','4':'Great-great-grandchild','sp':'Spouse / in-law'};
-let fin={committees:[],expenses:[],sponsors:[]},sBlob=null,sponEdit=null,eBlob=null,expEdit=null,cfg={fee:6000,kids:[],pay_info:''},news=[],nBlob=null,people=[],pays=[],prBlob=null,pyBlob=null,code=null,editId=null,pendingPhoto=null;
+let guides=[],gBlob=null,fin={committees:[],expenses:[],sponsors:[]},sBlob=null,sponEdit=null,eBlob=null,expEdit=null,cfg={fee:6000,kids:[],pay_info:''},news=[],nBlob=null,people=[],pays=[],prBlob=null,pyBlob=null,code=null,editId=null,pendingPhoto=null;
 try{code=sessionStorage.getItem('reunionCode')}catch{}
 const isAdm=()=>!!code;
 
@@ -413,7 +432,7 @@ const ask=(msg,txt,confirmOnly)=>new Promise(r=>{$('#dlgMsg').textContent=msg;co
  const done=v=>{$('#dlg').hidden=true;$('#dlgYes').onclick=$('#dlgNo').onclick=null;r(v)};$('#dlgYes').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false);if(txt){t.focus();t.select()}});
 
 /* tabs */
-const VIEWS=['news','spon','sponf','exp','expf','paid','tree','form','proof','list','pay','sum','set','login'];
+const VIEWS=['news','guide','spon','sponf','exp','expf','paid','tree','form','proof','list','pay','sum','set','login'];
 const show=v=>{if(!isAdm()&&['list','pay','sum','set','exp','expf','spon','sponf'].includes(v))v='login';if(isAdm()&&v==='login')v='list';
  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.v===v);for(const s of VIEWS)$('#v-'+s).hidden=s!==v;
  if(v==='form'&&!editId)fillForm({});if(v==='proof')fillProof();if(v==='set'){$('#sf').kids2.value=(cfg.kids2||[]).join('\n');$('#sf').sps.value=Object.entries(cfg.sp||{}).map(([k,v])=>k+' = '+v).join('\n');$('#sf').info.value=cfg.pay_info||'';$('#sf').fee.value=fee();$('#sf').kids.value=(cfg.kids||[]).join('\n')}
@@ -423,7 +442,8 @@ const applyAccess=()=>{for(const b of document.querySelectorAll('.tabs .adm'))b.
 
 /* data */
 const load=async()=>{const st=$('#status');
- try{api('/rest/v1/reunion_announcements?select=id,title,body,image,created_at&order=created_at.desc').then(n=>{news=n||[];renderNews()}).catch(()=>{});
+ try{api('/rest/v1/reunion_guides?select=id,title,body,image,sort&order=sort,created_at').then(g=>{guides=g||[];renderGuides()}).catch(()=>{});
+  api('/rest/v1/reunion_announcements?select=id,title,body,image,created_at&order=created_at.desc').then(n=>{news=n||[];renderNews()}).catch(()=>{});
   const [c,rows]=await Promise.all([api('/rest/v1/reunion_config?select=fee,kids,kids2,pay_info,kid_spouses&id=eq.1'),
    isAdm()?rpc('reunion_admin_list',{p_code:code}):api('/rest/v1/reunion_attendees?select=id,name,nick,household,branch,gen,parent,photo,paid,pay_status&order=name')]);
   pays=isAdm()?(await rpc('reunion_admin_payments',{p_code:code})||[]):[];
@@ -439,7 +459,7 @@ const render=()=>{
  $('#tReg').textContent=tot;$('#tPaid').textContent=full;$('#tCol').textContent=peso(col);$('#tBal').textContent=peso(Math.max(0,exp-col));
  const hhs=[...new Set(people.map(p=>p.household).filter(Boolean))].sort();$('#hhList').innerHTML=hhs.map(b=>`<option value="${esc(b)}">`).join('');
  const fb=$('#fBranch'),cur=fb.value;fb.innerHTML='<option value="">All branches</option>'+branchList().map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
- fillBranches();renderPaid();renderTree();renderNews();if(isAdm()){renderList();renderSum(col,exp);renderPays();renderFin(col);renderSpon(col)}
+ fillBranches();renderPaid();renderTree();renderNews();renderGuides();if(isAdm()){renderList();renderSum(col,exp);renderPays();renderFin(col);renderSpon(col)}
  if($('#v-proof').hidden===false&&!$('#pyf').hh.value)fillProof()};
 
 const nameRow=p=>`<div class="pr" style="padding:8px 0">${avatar(p,'av')}<div class="n">${esc(p.name)}${p.nick?` <i>“${esc(p.nick)}”</i>`:''}</div><div class="m">${esc(p.household||'')}${chk(p)?' · proof sent, being checked':stat(p)==='part'?' · partial, balance '+peso(fee()-paid(p)):''}</div></div>`;
@@ -622,6 +642,32 @@ async function delSpon(){if(!await ask('Delete this sponsor?','',true))return;tr
 $('#sponCsv').addEventListener('click',async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  const csv=['Date,Sponsor,Cash amount,In-kind,Received by,Notes'].concat((fin.sponsors||[]).map(x=>[x.given_on,q(x.name),x.amount,q(x.in_kind),q(x.received_by),q(x.notes)].join(','))).join('\n');
  try{await navigator.clipboard.writeText(csv);ask('Copied. Paste into Excel or Google Sheets.')}catch{ask('Copy the text below and paste it into a spreadsheet.',csv)}});
+
+/* guide / faq */
+const linkPhones=t=>esc(t).replace(/\b(09\d{2})[ -]?(\d{3})[ -]?(\d{4})\b/g,(m,a,b,c)=>`<a href="tel:${a}${b}${c}">${m}</a>`);
+const renderGuides=()=>{const el=$('#guides');
+ if(!guides.length){el.innerHTML='<div class="empty card">Guides and answers to common questions will appear here.</div>';return}
+ const open=new Set([...el.querySelectorAll('details[open]')].map(d=>d.dataset.id));const first=!el.querySelector('details');
+ el.innerHTML=guides.map((g,i)=>`<details class="card gd" data-id="${esc(g.id)}"${open.has(g.id)||(first&&i===0)?' open':''}><summary>${esc(g.title)}</summary>
+  ${okPhoto(g.image)?`<img src="${esc(photoUrl(g.image))}" alt="${esc(g.title)}" loading="lazy">`:''}<div class="pb"><p class="txt">${linkPhones(g.body)}</p>
+  ${isAdm()?`<div class="row" style="justify-content:flex-start"><button class="btn s" data-ge="${esc(g.id)}">Edit</button>${i>0?`<button class="btn s" data-gu="${esc(g.id)}">Move up</button>`:''}<button class="btn s d" data-gx="${esc(g.id)}">Delete</button></div>`:''}</div></details>`).join('')};
+const GF=$('#gf');
+const resetG=()=>{GF.reset();GF.image.value='';GF.id.value='';GF.sort.value='';gBlob=null;$('#gFile').value='';$('#gPv').outerHTML='<div class="big" id="gPv" style="border-radius:12px">+</div>';$('#gDelImg').hidden=true;$('#gCancel').hidden=true;$('#gfTitle').textContent='Add a guide or FAQ (committee)';$('#gNote').textContent='A poster, map or photo shown with the entry.'};
+$('#guides').addEventListener('click',async e=>{const ed=e.target.closest('[data-ge]'),up=e.target.closest('[data-gu]'),dl=e.target.closest('[data-gx]');
+ if(ed){const g=guides.find(x=>x.id===ed.dataset.ge);resetG();GF.title.value=g.title;GF.body.value=g.body;GF.image.value=g.image||'';GF.id.value=g.id;GF.sort.value=g.sort;
+  if(okPhoto(g.image)){$('#gPv').outerHTML=`<img class="big" id="gPv" style="border-radius:12px" alt="" src="${esc(photoUrl(g.image))}">`;$('#gDelImg').hidden=false}
+  $('#gfTitle').textContent='Edit entry';$('#gCancel').hidden=false;GF.scrollIntoView({behavior:'smooth'})}
+ if(up){const i=guides.findIndex(x=>x.id===up.dataset.gu);if(i<1)return;const a=guides[i],b=guides[i-1];
+  try{await rpc('reunion_admin_save_guide',{p_code:code,p:{...a,sort:b.sort}});await rpc('reunion_admin_save_guide',{p_code:code,p:{...b,sort:a.sort===b.sort?a.sort+1:a.sort}});await load()}catch(err){ask('Could not move: '+err.message)}}
+ if(dl){if(!await ask('Delete this entry for everyone?','',true))return;try{await rpc('reunion_admin_delete_guide',{p_code:code,p_id:dl.dataset.gx});await load()}catch(err){ask('Could not delete: '+err.message)}}});
+$('#gCancel').addEventListener('click',resetG);
+$('#gFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;gBlob=await imgPrep(f,$('#gNote'));if(gBlob){preview('#gPv',gBlob);$('#gDelImg').hidden=false}});
+$('#gDelImg').addEventListener('click',()=>{gBlob=null;GF.image.value='';$('#gFile').value='';$('#gPv').outerHTML='<div class="big" id="gPv" style="border-radius:12px">+</div>';$('#gDelImg').hidden=true});
+GF.addEventListener('submit',async e=>{e.preventDefault();const t=GF.title.value.trim();if(!t)return ask('Please add a title.');
+ const btn=$('#gSave');btn.disabled=true;btn.textContent='Saving…';
+ try{const img=gBlob?await uploadTo('reunion-photos','uploads',gBlob):GF.image.value;
+  await rpc('reunion_admin_save_guide',{p_code:code,p:{id:GF.id.value,title:t,body:GF.body.value.trim(),image:img,sort:GF.sort.value}});resetG();await load();ask('Saved.')}
+ catch(err){ask('Could not save: '+err.message)}finally{btn.disabled=false;btn.textContent='Save'}});
 
 /* updates */
 const renderNews=()=>{const el=$('#news');
