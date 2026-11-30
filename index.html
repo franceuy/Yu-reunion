@@ -146,6 +146,7 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 .rc .top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.rc .amt{font:800 18px Outfit,sans-serif;white-space:nowrap}
 .rc .warn{color:var(--bad);font-weight:700;font-size:13px}.rc .mf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
 .rc .mf input{min-height:40px;font-size:15px}
+.linkbtn{background:none;border:0;padding:6px 0 0;min-height:32px;color:var(--sea);font:700 14px "Nunito Sans",sans-serif;text-decoration:underline;cursor:pointer;display:block}
 [hidden]{display:none!important}
 @media(max-width:700px){.tally{grid-template-columns:repeat(2,minmax(0,1fr))}.sum{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.g{grid-template-columns:minmax(0,1fr)}.pr{grid-template-columns:52px minmax(0,1fr)}.pr .av{grid-row:1/span 3;align-self:start}.pr .acts{grid-column:2;grid-row:auto;justify-content:flex-start}}
@@ -360,7 +361,7 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 <label class="trav">Arrival (date, time, flight) *<input name="arr" required placeholder="May 6, 10:30am, PR2557"></label>
 <label class="trav">Departure (date, time, flight) *<input name="dep" required placeholder="May 9, 2pm, PR2558"></label>
 <label class="trav">Staying at *<input name="stay" required placeholder="Hotel, relative's house, or needs a room"></label>
-<label>Shirt size *<select name="shirt" required><option value="">Choose…</option><option>Kids S</option><option>Kids M</option><option>Kids L</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>2XL</option><option>3XL</option></select></label>
+<label>Shirt size *<select name="shirt" required><option value="">Choose…</option><optgroup label="Kids"><option>Kids 2XS</option><option>Kids XS</option><option>Kids S</option><option>Kids M</option><option>Kids L</option><option>Kids XL</option></optgroup><optgroup label="Women's"><option>Women XS</option><option>Women S</option><option>Women M</option><option>Women L</option><option>Women XL</option><option>Women 2XL</option><option>Women 3XL</option></optgroup><optgroup label="Men's"><option>Men XS</option><option>Men S</option><option>Men M</option><option>Men L</option><option>Men XL</option><option>Men 2XL</option><option>Men 3XL</option><option>Men 4XL</option></optgroup></select><button type="button" class="linkbtn" id="sizeBtn">View size chart</button></label>
 <label>Food restrictions / allergies *<input name="diet" required placeholder="Write None if none"></label>
 <label>Joining pickleball? *<select name="pb" required><option value="">Choose…</option><option value="yes">Yes</option><option value="no">No</option></select></label>
 </div></fieldset>
@@ -411,6 +412,10 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 </main>
 
 <datalist id="hhList"></datalist><datalist id="parList"></datalist>
+<div class="dlg" id="sizeDlg" hidden><div class="card" style="max-width:760px;max-height:92vh;overflow:auto;padding:12px">
+<a href="/size-chart.jpg" target="_blank" rel="noopener"><img src="/size-chart.jpg" alt="T-shirt size chart for kids, women and men, with chest and length in inches" style="display:block;width:100%;height:auto;border-radius:10px" width="1536" height="1024"></a>
+<p class="note">Tap the chart to open it full size. Measure a shirt that fits you well: chest straight across from armpit to armpit, length from the top of the shoulder to the hem.</p>
+<div class="row"><button type="button" class="btn p" id="sizeClose">Close</button></div></div></div>
 <div class="dlg" id="dlg" hidden><div class="card"><p id="dlgMsg"></p><textarea class="csv" id="dlgTxt" hidden readonly></textarea><div class="row"><button class="btn" id="dlgNo">Cancel</button><button class="btn p" id="dlgYes">OK</button></div></div></div>
 
 <script>
@@ -821,13 +826,16 @@ const genUI=resetPar=>{const g=F.gen.value,br=F.branch.value,lbl=$('#parLbl'),in
  if(g==='1'){lbl.textContent='Parent';inp.value='Calixto Yu';inp.readOnly=true;if(br&&!F.name.value)F.name.value=br}
  else{if(inp.readOnly){inp.value='';inp.readOnly=false}lbl.textContent=g==='sp'?'Married to (name of the Yu descendant) *':g==='2'?"Parent: which child of Calixto Yu *":g==='3'?"Your own father or mother (a grandchild of Calixto Yu) *":g==='4'?"Your own father or mother (a great-grandchild of Calixto Yu) *":"Parent's name (the Yu-line parent) *";if(resetPar&&inp.value==='Calixto Yu')inp.value=''}
  $('#parSug').hidden=true;};
-const fillForm=p=>{F.reset();F.photo.value='';fillBranches();for(const el of F.elements)if(el.name&&p[el.name]!=null)el.value=p[el.name];
+const fillForm=p=>{F.reset();F.photo.value='';fillBranches();
+ if(p.shirt&&![...F.shirt.options].some(o=>o.value===p.shirt))F.shirt.insertAdjacentHTML('beforeend',`<option>${esc(p.shirt)}</option>`);for(const el of F.elements)if(el.name&&p[el.name]!=null)el.value=p[el.name];
  $('#save').textContent=editId?'Save changes':'Submit registration';let del=$('#delBtn');
  if(editId&&!del){del=document.createElement('button');del.type='button';del.id='delBtn';del.className='btn d';del.textContent='Delete';$('#cancel').before(del);del.addEventListener('click',remove)}else if(!editId&&del)del.remove();
  {const em=String(p.emerg||''),m=em.match(/(\+?\d[\d\s-]{6,})/);$('#emNum').value=m?m[1].trim():'';$('#emName').value=(m?em.replace(m[1],''):em).replace(/[\s\-–:,]+$/,'').trim()}
  F.local.value=p.arr===LOC_A?'yes':p.arr?'no':'';localUI();$('#cancel').hidden=!editId;$('#regPayInfo').textContent=payInfo();prBlob=null;$('#prFile').value='';{const pv=$('#prPv');if(pv.tagName==='IMG')pv.outerHTML='<div class="big" id="prPv" style="border-radius:12px">₱</div>'}$('#prNote').textContent='Required: screenshot showing the amount and reference number.';payUI();genUI(false);pendingPhoto=null;$('#phFile').value='';showPhoto(p);hint()};
 const hint=()=>{const a=age(F.bday.value);$('#feeHint').textContent=`${a!=null?'Age on May 6, 2027: '+a+'. ':''}Registration fee: ${peso(fee())}.`};
 F.bday.addEventListener('input',hint);
+$('#sizeBtn').addEventListener('click',()=>{$('#sizeDlg').hidden=false});$('#sizeClose').addEventListener('click',()=>{$('#sizeDlg').hidden=true});
+$('#sizeDlg').addEventListener('click',e=>{if(e.target.id==='sizeDlg')$('#sizeDlg').hidden=true});
 const LOC_A='Local resident',LOC_S='Own home (local)';
 const localUI=()=>{const loc=F.local.value==='yes';for(const l of F.querySelectorAll('.trav'))l.hidden=loc;
  if(loc){F.arr.value=LOC_A;F.dep.value=LOC_A;F.stay.value=LOC_S}else{for(const k of['arr','dep'])if(F[k].value===LOC_A)F[k].value='';if(F.stay.value===LOC_S)F.stay.value=''}};
