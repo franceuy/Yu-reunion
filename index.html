@@ -353,7 +353,7 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 <label>Birthday *<input name="bday" type="date" required></label>
 <label>Household head / group *<input name="household" required autocomplete="off" placeholder="e.g. Family of Tito Ben Yu"><span class="sugg" id="hhSug" hidden></span></label>
 <label>Branch: which child of Calixto Yu *<select name="branch" required><option value="">Choose…</option></select></label>
-<label>Generation *<select name="gen" required><option value="">Choose…</option><option value="1">Child of Calixto Yu</option><option value="2">Grandchild</option><option value="3">Great-grandchild</option><option value="4">Great-great-grandchild</option><option value="sp">Spouse / in-law</option></select></label>
+<label>Generation *<select name="gen" required><option value="">Choose…</option><option value="1">Child of Calixto Yu</option><option value="2">Grandchild</option><option value="3">Great-grandchild</option><option value="4">Great-great-grandchild</option><option value="5">Great-great-great-grandchild</option><option value="sp">Spouse / in-law</option></select></label>
 <label class="full"><span id="parLbl">Parent's name *</span><input name="parent" required autocomplete="off"><span class="sugg" id="parSug" hidden></span></label>
 <label>Mobile / Messenger *<input name="phone" inputmode="tel" required></label>
 <label>Emergency contact name *<input id="emName" required placeholder="e.g. Lester Ong"></label>
@@ -435,7 +435,7 @@ const H={apikey:KEY,Authorization:'Bearer '+KEY};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const peso=n=>'₱'+Math.round(n||0).toLocaleString('en-PH');
-const GEN={'1':'Child of Calixto Yu','2':'Grandchild','3':'Great-grandchild','4':'Great-great-grandchild','sp':'Spouse / in-law'};
+const GEN={'1':'Child of Calixto Yu','2':'Grandchild','3':'Great-grandchild','4':'Great-great-grandchild','5':'Great-great-great-grandchild','sp':'Spouse / in-law'};
 let guides=[],gBlob=null,fin={committees:[],expenses:[],sponsors:[]},sBlob=null,sponEdit=null,eBlob=null,expEdit=null,cfg={fee:6000,kids:[],pay_info:''},news=[],nBlob=null,people=[],pays=[],prBlob=null,pyBlob=null,code=null,editId=null,pendingPhoto=null;
 try{code=sessionStorage.getItem('reunionCode')}catch{}
 const isAdm=()=>!!code;
@@ -825,7 +825,7 @@ const sim=(a,b)=>{const x=phon(a),y=phon(b);if(!x||!y)return 0;if(x===y)return 1
  const tok=tx.reduce((s,t)=>s+Math.max(...ty.map(u=>1-lev(t,u)/Math.max(t.length,u.length))),0)/tx.length;
  const inc=(y.includes(x)||x.includes(y))&&Math.min(x.length,y.length)>=3?.85:0;return Math.max(r,tok*.95,inc)};
 const fuzzy=(q,list,min=.6)=>list.map(v=>({v,s:sim(q,v)})).filter(o=>o.s>=min).sort((a,b)=>b.s-a.s);
-const parentCands=()=>{const g=F.gen.value,br=F.branch.value;const want=g==='sp'?['1','2','3','4']:g==='2'?['1']:g==='3'?['2']:g==='4'?['3']:['1','2','3','4'];
+const parentCands=()=>{const g=F.gen.value,br=F.branch.value;const want=g==='sp'?['1','2','3','4','5']:g==='2'?['1']:g==='3'?['2']:g==='4'?['3']:g==='5'?['4']:['1','2','3','4','5'];
  let names=people.filter(p=>(!br||p.branch===br)&&want.includes(p.gen)).map(p=>p.name);if((g==='2'||g==='sp')&&br)names.unshift(br);
  if(g==='sp'||g==='2'){const cs=(cfg.sp||{})[br];if(cs&&g==='2')names.push(cs)}return [...new Set(names)]};
 const hhCands=()=>{const c={};for(const p of people)if(p.household)c[p.household]=(c[p.household]||0)+1;return c};
@@ -839,7 +839,7 @@ for(const [inp,box,fn] of [[F.household,'#hhSug',sugHH],[F.parent,'#parSug',sugP
  $(box).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;inp.value=b.dataset.v;$(box).hidden=true;inp.dispatchEvent(new Event('change'))})}
 const genUI=resetPar=>{const g=F.gen.value,br=F.branch.value,lbl=$('#parLbl'),inp=F.parent;
  if(g==='1'){lbl.textContent='Parent';inp.value='Calixto Yu';inp.readOnly=true;if(br&&!F.name.value)F.name.value=br}
- else{if(inp.readOnly){inp.value='';inp.readOnly=false}lbl.textContent=g==='sp'?'Married to (name of the Yu descendant) *':g==='2'?"Parent: which child of Calixto Yu *":g==='3'?"Your own father or mother (a grandchild of Calixto Yu) *":g==='4'?"Your own father or mother (a great-grandchild of Calixto Yu) *":"Parent's name (the Yu-line parent) *";if(resetPar&&inp.value==='Calixto Yu')inp.value=''}
+ else{if(inp.readOnly){inp.value='';inp.readOnly=false}lbl.textContent=g==='sp'?'Married to (name of the Yu descendant) *':g==='2'?"Parent: which child of Calixto Yu *":g==='3'?"Your own father or mother (a grandchild of Calixto Yu) *":g==='4'?"Your own father or mother (a great-grandchild of Calixto Yu) *":g==='5'?"Your own father or mother (a great-great-grandchild of Calixto Yu) *":"Parent's name (the Yu-line parent) *";if(resetPar&&inp.value==='Calixto Yu')inp.value=''}
  $('#parSug').hidden=true;};
 const fillForm=p=>{F.reset();F.photo.value='';fillBranches();
  if(p.shirt&&![...F.shirt.options].some(o=>o.value===p.shirt))F.shirt.insertAdjacentHTML('beforeend',`<option>${esc(p.shirt)}</option>`);for(const el of F.elements)if(el.name&&p[el.name]!=null)el.value=p[el.name];
@@ -898,9 +898,9 @@ F.addEventListener('submit',async e=>{e.preventDefault();
  F.emerg.value=[$('#emName').value.trim(),$('#emNum').value.trim()].filter(Boolean).join(' - ');
  const d={};for(const el of F.elements)if(el.name)d[el.name]=el.value.trim();
  const req=isAdm()?[F.name]:[...F.querySelectorAll('[required]')];
- if(!isAdm()&&['3','4'].includes(F.gen.value)&&d.parent){const pn=norm(d.parent),head=pn===norm(d.branch)||pn==='calixto yu'||people.some(p=>p.gen==='1'&&norm(p.name)===pn)||[...(cfg.kids||[]),...(cfg.kids2||[])].some(k=>norm(k)===pn);
+ if(!isAdm()&&['3','4','5'].includes(F.gen.value)&&d.parent){const pn=norm(d.parent),head=pn===norm(d.branch)||pn==='calixto yu'||people.some(p=>p.gen==='1'&&norm(p.name)===pn)||[...(cfg.kids||[]),...(cfg.kids2||[])].some(k=>norm(k)===pn);
   if(head)return ask(`"${d.parent}" is a child of Calixto Yu (the branch head). For a ${GEN[F.gen.value].toLowerCase()}, please enter your own father or mother instead.`);
-  const want={'3':'2','4':'3'}[F.gen.value],m=people.find(p=>norm(p.name)===pn&&p.gen!=='sp');
+  const want={'3':'2','4':'3','5':'4'}[F.gen.value],m=people.find(p=>norm(p.name)===pn&&p.gen!=='sp');
   if(m&&m.gen&&m.gen!==want&&!await ask(`"${m.name}" is registered as a ${GEN[m.gen].toLowerCase()}, but a ${GEN[F.gen.value].toLowerCase()}'s parent should be a ${GEN[want].toLowerCase()}. Tap Cancel to fix it, or OK if this is correct.`,'',true))return}
  if(!isAdm()){const c=Object.keys(hhCands());if(d.household&&!c.includes(d.household)){const m=fuzzy(d.household,c,.8)[0];if(m&&await ask(`Did you mean the household "${m.v}"? Tap OK to use that name, or Cancel to keep "${d.household}".`,'',true)){d.household=m.v;F.household.value=m.v}}
   const pc=parentCands();if(d.parent&&F.gen.value!=='1'&&!pc.includes(d.parent)){const m=fuzzy(d.parent,pc,.8)[0];if(m&&await ask(`Did you mean "${m.v}"? Tap OK to use that name, or Cancel to keep "${d.parent}".`,'',true)){d.parent=m.v;F.parent.value=m.v}}}
