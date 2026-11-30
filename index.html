@@ -464,7 +464,7 @@ const liHtml=(t,cls)=>`<li>${ndHtml(t,cls)}${t.kids.length?'<ul>'+t.kids.map(k=>
 const renderChart=()=>{const brs=branchList(),sel=$('#tvBr'),cur=sel.value;
  sel.innerHTML=`<option value="">All ${brs.length} branches</option>`+brs.map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
  const show=sel.value?[sel.value]:brs;
- const root=`<div class="nd root"><div class="avs"><img class="av" src="/calixto-yu.jpg" alt=""></div><b>Calixto Yu</b><small>Patriarch</small></div>`;
+ const root=`<div class="nd root"><div class="avs"><img class="av" src="/calixto-yu.jpg" alt=""></div><b>Calixto Yu &amp; Tan Kim See</b><small>Parents of the 11 children</small></div>`;
  const loose=[];$('#chart').innerHTML=`<ul><li>${root}<ul>${show.map(br=>{const B=buildBranch(br);loose.push(...B.loose);return liHtml(B.root,'br')}).join('')}</ul></li></ul>`;
  $('#chartLoose').hidden=!loose.length;$('#chartLoose').textContent=loose.length?'Not shown yet because their parent or spouse name doesn\'t match anyone registered: '+loose.map(p=>p.name+' ('+(p.gen==='sp'?'married to ':'parent: ')+p.parent+')').join(', ')+'.':'';
  $('#chart').style.zoom=tz};
