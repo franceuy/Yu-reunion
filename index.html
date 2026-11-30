@@ -153,6 +153,9 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 .fam{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.fam:first-child{border-top:0;margin-top:0;padding-top:0}
 .fh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;background:light-dark(#eef5f4,#17323a);border-radius:10px;padding:8px 12px;margin-bottom:2px}
 .fh b{font:700 16px Outfit,sans-serif}.fh span{font-size:13px;color:var(--mute);white-space:nowrap}
+.trow{margin-bottom:12px}.trh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.trh b{font:700 17px Outfit,sans-serif}
+.trow .ph .big{width:72px;height:72px;font-size:24px}
+#modeBox .seg button{font-size:14px;padding:0 12px}
 [hidden]{display:none!important}
 @media(max-width:700px){.tally{grid-template-columns:repeat(2,minmax(0,1fr))}.sum{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.g{grid-template-columns:minmax(0,1fr)}.pr{grid-template-columns:52px minmax(0,1fr)}.pr .av{grid-row:1/span 3;align-self:start}.pr .acts{grid-column:2;grid-row:auto;justify-content:flex-start}}
@@ -336,12 +339,21 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 <select id="fPay"><option value="">All payments</option><option value="no">Unpaid</option><option value="part">Partial</option><option value="ok">Paid</option></select>
 </div>
 <div id="list"></div>
+<div id="treeOnlyAdm" style="margin-top:14px"></div>
 <div class="row" style="justify-content:flex-start"><button class="btn s" id="csvBtn">Copy as spreadsheet (CSV)</button></div>
 </section>
 
 <section id="v-sum" hidden><div class="sum" id="sum"></div></section>
 
 <section id="v-form" hidden>
+<div id="modeBox" class="card" style="margin-bottom:14px">
+<div class="seg" role="group" aria-label="Registration type"><button type="button" data-rm="att" aria-pressed="true">Attending the reunion</button><button type="button" data-rm="tree" aria-pressed="false">Family tree only</button></div>
+<p class="note" id="modeNote" style="margin:10px 0 0">For everyone coming to the reunion. ₱6,000 per person.</p>
+</div>
+<div id="tf" hidden>
+<div id="trows"></div>
+<div class="row" style="justify-content:space-between;margin-bottom:14px"><button type="button" class="btn" id="tAdd">+ Add another person</button><button type="button" class="btn p" id="tSave">Add to family tree</button></div>
+</div>
 <form class="card" id="f" autocomplete="off" novalidate>
 <fieldset><legend>Photo</legend>
 <div class="ph"><div class="big" id="pv"></div><div>
@@ -381,6 +393,12 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 <div class="ph" style="margin-top:12px"><div class="big" id="prPv" style="border-radius:12px">₱</div><div>
 <label class="btn s" for="prFile" id="prPick">Upload screenshot</label><input type="file" id="prFile" accept="image/*">
 <p class="note" id="prNote">Required: screenshot showing the amount and reference number.</p></div></div>
+</div></fieldset>
+<fieldset class="admf"><legend>Status (committee)</legend><div class="g">
+<label>Attending the reunion?<select name="attending"><option value="true">Yes, attending</option><option value="false">No, family tree only</option></select></label>
+<label>Living / deceased<select name="deceased"><option value="false">Living</option><option value="true">Deceased (in loving memory)</option></select></label>
+<label>Birth year<input name="birth_year" type="number" min="1850" max="2030" inputmode="numeric"></label>
+<label>Year passed<input name="death_year" type="number" min="1850" max="2030" inputmode="numeric"></label>
 </div></fieldset>
 <fieldset class="admf"><legend>Payment (treasurer)</legend><div class="g">
 <label>Amount paid so far (₱)<input name="paid" type="number" min="0" step="1" inputmode="numeric"></label>
@@ -439,7 +457,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const peso=n=>'₱'+Math.round(n||0).toLocaleString('en-PH');
 const GEN={'1':'Child of Calixto Yu','2':'Grandchild','3':'Great-grandchild','4':'Great-great-grandchild','5':'Great-great-great-grandchild','sp':'Spouse / in-law'};
-let guides=[],gBlob=null,fin={committees:[],expenses:[],sponsors:[]},sBlob=null,sponEdit=null,eBlob=null,expEdit=null,cfg={fee:6000,kids:[],pay_info:''},news=[],nBlob=null,people=[],pays=[],prBlob=null,pyBlob=null,code=null,editId=null,pendingPhoto=null;
+let everyone=[],trows=[],guides=[],gBlob=null,fin={committees:[],expenses:[],sponsors:[]},sBlob=null,sponEdit=null,eBlob=null,expEdit=null,cfg={fee:6000,kids:[],pay_info:''},news=[],nBlob=null,people=[],pays=[],prBlob=null,pyBlob=null,code=null,editId=null,pendingPhoto=null;
 try{code=sessionStorage.getItem('reunionCode')}catch{}
 const isAdm=()=>!!code;
 
@@ -468,7 +486,7 @@ const capWord=w=>{if(!/[a-z]/i.test(w))return w;const lo=w===w.toLowerCase(),up=
 const SMALL=/^(of|and|the|de|del|dela|della|la|las|los|y|van|von|da|di|du|ng|sa|ni|at|&)$/;
 const properName=v=>String(v||'').replace(/\s+/g,' ').trim().split(' ').map((w,i)=>i>0&&SMALL.test(w.toLowerCase())&&w===w.toLowerCase()?w:i>0&&SMALL.test(w.toLowerCase())&&w===w.toUpperCase()?w.toLowerCase():capWord(w)).join(' ');
 const same=(p,n)=>{const t=norm(n);if(!t)return false;if(norm(p.name)===t||norm(p.nick)===t)return true;const a=t.split(' '),b=norm(p.name).split(' ');return a.length>=2&&a.every(w=>b.includes(w))};
-const branchList=()=>[...new Set([...(cfg.kids||[]),...(cfg.kids2||[]),...people.map(p=>p.branch).filter(Boolean)])];
+const branchList=()=>[...new Set([...(cfg.kids||[]),...(cfg.kids2||[]),...everyone.map(p=>p.branch).filter(Boolean)])];
 
 /* dialog */
 const ask=(msg,txt,confirmOnly)=>new Promise(r=>{$('#dlgMsg').textContent=msg;const t=$('#dlgTxt');t.hidden=!txt;t.value=txt||'';$('#dlgNo').hidden=!confirmOnly;$('#dlg').hidden=false;
@@ -478,7 +496,7 @@ const ask=(msg,txt,confirmOnly)=>new Promise(r=>{$('#dlgMsg').textContent=msg;co
 const VIEWS=['news','guide','spon','sponf','exp','expf','paid','tree','form','proof','list','pay','sum','set','login'];
 const show=v=>{if(!isAdm()&&['list','pay','sum','set','exp','expf','spon','sponf'].includes(v))v='login';if(isAdm()&&v==='login')v='list';
  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.v===v);for(const s of VIEWS)$('#v-'+s).hidden=s!==v;
- if(v==='form'&&!editId)fillForm({});if(v==='proof')fillProof();if(v==='set'){$('#sf').kids2.value=(cfg.kids2||[]).join('\n');$('#sf').sps.value=Object.entries(cfg.sp||{}).map(([k,v])=>k+' = '+v).join('\n');$('#sf').info.value=cfg.pay_info||'';$('#sf').fee.value=fee();$('#sf').kids.value=(cfg.kids||[]).join('\n')}
+ if(v==='form'&&!editId)fillForm({});if(v==='form'){$('#modeBox').hidden=!!editId;if(editId)setRm('att')}if(v==='proof')fillProof();if(v==='set'){$('#sf').kids2.value=(cfg.kids2||[]).join('\n');$('#sf').sps.value=Object.entries(cfg.sp||{}).map(([k,v])=>k+' = '+v).join('\n');$('#sf').info.value=cfg.pay_info||'';$('#sf').fee.value=fee();$('#sf').kids.value=(cfg.kids||[]).join('\n')}
  const h=v==='news'?'':'#'+(v==='form'?'register':v);if(location.hash!==h)history.replaceState(null,'',location.pathname+h);window.scrollTo({top:0})};
 for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('click',()=>{if(b.dataset.v==='form')editId=null;show(b.dataset.v)});
 const applyAccess=()=>{for(const b of document.querySelectorAll('.tabs .adm'))b.hidden=!isAdm();$('#loginTab').hidden=isAdm();for(const f of document.querySelectorAll('.admf'))f.hidden=!isAdm()};
@@ -488,10 +506,10 @@ const load=async()=>{const st=$('#status');
  try{api('/rest/v1/reunion_guides?select=id,title,body,image,sort&order=sort,created_at').then(g=>{guides=g||[];renderGuides()}).catch(()=>{});
   api('/rest/v1/reunion_announcements?select=id,title,body,image,created_at&order=created_at.desc').then(n=>{news=n||[];renderNews()}).catch(()=>{});
   const [c,rows]=await Promise.all([api('/rest/v1/reunion_config?select=fee,kids,kids2,pay_info,kid_spouses,elder_photos&id=eq.1'),
-   isAdm()?rpc('reunion_admin_list',{p_code:code}):api('/rest/v1/reunion_attendees?select=id,name,nick,household,branch,gen,parent,photo,paid,pay_status&order=name')]);
+   isAdm()?rpc('reunion_admin_list',{p_code:code}):api('/rest/v1/reunion_attendees?select=id,name,nick,household,branch,gen,parent,photo,paid,pay_status,attending,deceased,birth_year,death_year&order=name')]);
   pays=isAdm()?(await rpc('reunion_admin_payments',{p_code:code})||[]):[];
   fin=isAdm()?(await rpc('reunion_admin_finance',{p_code:code})||fin):fin;
-  if(c&&c[0])cfg={fee:Number(c[0].fee)||0,kids:c[0].kids||[],kids2:c[0].kids2||[],pay_info:c[0].pay_info||'',sp:(c[0].kid_spouses&&typeof c[0].kid_spouses==='object')?c[0].kid_spouses:{},eph:(c[0].elder_photos&&typeof c[0].elder_photos==='object')?c[0].elder_photos:{}};people=rows||[];
+  if(c&&c[0])cfg={fee:Number(c[0].fee)||0,kids:c[0].kids||[],kids2:c[0].kids2||[],pay_info:c[0].pay_info||'',sp:(c[0].kid_spouses&&typeof c[0].kid_spouses==='object')?c[0].kid_spouses:{},eph:(c[0].elder_photos&&typeof c[0].elder_photos==='object')?c[0].elder_photos:{}};everyone=rows||[];people=everyone.filter(p=>p.attending!==false);
   st.textContent=isAdm()?'Committee view. Updates every 30 seconds.':'Updates every 30 seconds.';render()}
  catch(e){if(isAdm()&&/passcode/i.test(e.message)){logout();ask('Your committee passcode has changed. Please log in again.');return}st.textContent="Can't reach the list right now. Check your connection."}};
 setInterval(()=>{if(!document.hidden&&$('#v-form').hidden)load()},30000);
@@ -512,14 +530,14 @@ const renderPaid=()=>{const q=$('#q2').value.trim().toLowerCase();
  $('#hPaid').textContent=`Paid (${P.length})`;$('#hUn').textContent=`Not yet paid (${U.length})`;
  const byFam=(list,showBal)=>{const g={};for(const p of list){const k=p.household||'No household set';(g[k]=g[k]||[]).push(p)}
   return Object.keys(g).sort((a,b)=>a.localeCompare(b)).map(k=>{const m=g[k],bal=m.reduce((s,p)=>s+Math.max(0,fee()-paid(p)),0);
-   const rk=p=>{if(p.gen!=='sp')return +p.gen||9;const pt=people.find(x=>x.gen!=='sp'&&same(x,p.parent));return (pt?+pt.gen||9:9)+.5};m.sort((a,b)=>rk(a)-rk(b)||(a.name||'').localeCompare(b.name||''));
+   const rk=p=>{if(p.gen!=='sp')return +p.gen||9;const pt=everyone.find(x=>x.gen!=='sp'&&same(x,p.parent));return (pt?+pt.gen||9:9)+.5};m.sort((a,b)=>rk(a)-rk(b)||(a.name||'').localeCompare(b.name||''));
    return `<div class="fam"><div class="fh"><b>${esc(k)}</b><span>${m.length} ${m.length===1?'person':'people'}${showBal&&bal?' · balance '+peso(bal):''}</span></div>${m.map(nameRow).join('')}</div>`}).join('')};
  $('#lPaid').innerHTML=P.length?byFam(P,false):'<p class="note">No one yet.</p>';
  $('#lUn').innerHTML=U.length?byFam(U,true):'<p class="note">'+(people.length?'Everyone here has paid.':'No registrations yet.')+'</p>';
  $('#payNote').textContent=`Registration fee: ${peso(fee())} per person. Paid online? Tap “Upload payment proof”. Paying cash? The committee will update your status.`};
 
 let tv='list',tz=1;
-const buildBranch=br=>{const mem=people.filter(p=>p.branch===br),line=mem.filter(p=>p.gen!=='sp'),sp=mem.filter(p=>p.gen==='sp');
+const buildBranch=br=>{const mem=everyone.filter(p=>p.branch===br),line=mem.filter(p=>p.gen!=='sp'),sp=mem.filter(p=>p.gen==='sp');
  const key=p=>[norm(p.name),norm(p.nick)].filter(Boolean),spOf=p=>sp.filter(s=>same(p,s.parent)),kidsOf=p=>line.filter(c=>c!==p&&same(p,c.parent));
  const used=new Set();
  const node=(p,d)=>{used.add(p);const s=spOf(p);s.forEach(x=>used.add(x));const ch=d>6?[]:kidsOf(p).filter(c=>!used.has(c)).sort((a,b)=>(a.gen||'').localeCompare(b.gen||'')||(a.name||'').localeCompare(b.name||''));
@@ -529,7 +547,9 @@ const buildBranch=br=>{const mem=people.filter(p=>p.branch===br),line=mem.filter
   root={p:g,s:[],kids:[]};for(const c of ch)if(!used.has(c))root.kids.push(node(c,1))}
  const cs=(cfg.sp||{})[br];if(cs&&!root.s.some(x=>norm(x.name)===norm(cs)))root.s.push({name:cs,gen:'sp',ghostSp:true,photo:(cfg.eph||{})[cs]||''});
  return{root,loose:[...line,...sp].filter(p=>!used.has(p)),count:mem.length}};
-const ndHtml=(t,cls)=>{const p=t.p,all=[p,...t.s];return `<div class="nd ${cls||''}${p.ghost?' ghost':''}"><div class="avs">${all.map(x=>avatar(x,'av')).join('')}</div><b>${all.map(x=>esc(x.name)).join(' &amp; ')}</b><small>${esc(GEN[p.gen]||'')}</small></div>`};
+const yrs=p=>p.birth_year||p.death_year?` (${p.birth_year||'?'}–${p.deceased?(p.death_year||'?'):''})`:'';
+const tag=p=>p.deceased?' · In loving memory'+yrs(p):p.attending===false?' · not attending':'';
+const ndHtml=(t,cls)=>{const p=t.p,all=[p,...t.s];return `<div class="nd ${cls||''}${p.ghost?' ghost':''}"><div class="avs">${all.map(x=>avatar(x,'av')).join('')}</div><b>${all.map(x=>esc(x.name)).join(' &amp; ')}</b><small>${esc(GEN[p.gen]||'')}${tag(p)}</small></div>`};
 const liHtml=(t,cls)=>`<li>${ndHtml(t,cls)}${t.kids.length?'<ul>'+t.kids.map(k=>liHtml(k)).join('')+'</ul>':''}</li>`;
 const renderChart=()=>{const brs=branchList(),sel=$('#tvBr'),cur=sel.value;
  sel.innerHTML=`<option value="">All ${brs.length} branches</option>`+brs.map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
@@ -550,8 +570,8 @@ $('#tvZm').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(
  if(z===0){const c=$('#chart');c.style.zoom=1;const w=$('#chartWrap').clientWidth,cw=Math.max(c.scrollWidth,c.getBoundingClientRect().width,$("#chartWrap").scrollWidth);tz=Math.max(.1,Math.min(1,(w-6)/cw));$('#chartWrap').scrollLeft=0}else tz=Math.max(.1,Math.min(2,Math.round((tz+z*.15)*100)/100));$('#chart').style.zoom=tz});
 const renderTree=()=>{if(tv==='chart')renderChart();const brs=branchList();const intro='<div class="card" style="margin-bottom:14px"><b>Calixto Yu</b><p class="note" style="margin:4px 0 0">Wives: Tan Kim See ('+(cfg.kids||[]).length+' children) and Irene Lao Roa ('+(cfg.kids2||[]).length+' children). Each branch below shows its mother.</p></div>';
  if(!brs.length){$('#tree').innerHTML='<div class="empty card">The family tree appears here once people register.</div>';return}
- const item=(p,sp,ghost)=>`<div class="ti${ghost?' ghost':''}">${[p,...sp].map(x=>avatar(x,'av')).join('')}<div><div class="n">${esc(p.name)}${sp.map(s=>' &amp; '+esc(s.name)).join('')}</div><div class="m">${esc(GEN[p.gen]||'')}${sp.length?' · with spouse':''}</div></div></div>`;
- $('#tree').innerHTML=intro+brs.map(br=>{const mem=people.filter(p=>p.branch===br),line=mem.filter(p=>p.gen!=='sp'),sp=mem.filter(p=>p.gen==='sp');
+ const item=(p,sp,ghost)=>`<div class="ti${ghost?' ghost':''}">${[p,...sp].map(x=>avatar(x,'av')).join('')}<div><div class="n">${esc(p.name)}${sp.map(s=>' &amp; '+esc(s.name)).join('')}</div><div class="m">${esc(GEN[p.gen]||'')}${tag(p)}${sp.length?' · with spouse':''}</div></div></div>`;
+ $('#tree').innerHTML=intro+brs.map(br=>{const mem=everyone.filter(p=>p.branch===br),line=mem.filter(p=>p.gen!=='sp'),sp=mem.filter(p=>p.gen==='sp');
   const key=p=>[norm(p.name),norm(p.nick)].filter(Boolean),spOf=p=>sp.filter(s=>same(p,s.parent)),kidsOf=p=>line.filter(c=>c!==p&&same(p,c.parent));
   const used=new Set();
   const node=(p,d)=>{if(used.has(p)||d>6)return'';used.add(p);spOf(p).forEach(s=>used.add(s));const ch=kidsOf(p).sort((a,b)=>(a.gen||'').localeCompare(b.gen||'')||(a.name||'').localeCompare(b.name||''));return `<div class="tn">${item(p,spOf(p))}${ch.map(c=>node(c,d+1)).join('')}</div>`};
@@ -562,9 +582,9 @@ const renderTree=()=>{if(tv==='chart')renderChart();const brs=branchList();const
   if(ls.length)html+=`<p class="note" style="margin:10px 0 4px">Spouse not matched yet (their partner hasn't registered, or the name is spelled differently):</p>`+ls.map(p=>`<div class="tn"><div class="ti">${avatar(p,'av')}<div><div class="n">${esc(p.name)}</div><div class="m">Married to ${esc(p.parent)}</div></div></div></div>`).join('');
   const csp=(cfg.sp||{})[br];
   const mom=(cfg.kids2||[]).includes(br)?'Irene Lao Roa':(cfg.kids||[]).includes(br)?'Tan Kim See':'';
-  return `<div class="hh tb"><h3>${esc(br)}${csp?' &amp; '+esc(csp):''}<small>${mom?'Mother: '+esc(mom)+' · ':''}${mem.length} registered</small></h3><div class="body">${html}</div></div>`}).join('')};
+  return `<div class="hh tb"><h3>${esc(br)}${csp?' &amp; '+esc(csp):''}<small>${mom?'Mother: '+esc(mom)+' · ':''}${mem.length} listed</small></h3><div class="body">${html}</div></div>`}).join('')};
 
-const renderList=()=>{const q=$('#q').value.trim().toLowerCase(),br=$('#fBranch').value,fp=$('#fPay').value;
+const renderList=()=>{const T=everyone.filter(p=>p.attending===false);setTimeout(()=>{const el=$('#treeOnlyAdm');if(el)el.innerHTML=T.length?`<div class="hh"><h3>Family tree only<small>${T.length} not attending</small></h3>`+T.sort((a,b)=>(a.branch||'').localeCompare(b.branch||'')||(a.name||'').localeCompare(b.name||'')).map(p=>`<div class="pr">${avatar(p,'av')}<div class="n">${esc(p.name)}</div><div class="m">${esc(GEN[p.gen]||'')} · ${esc(p.branch)} · parent/spouse: ${esc(p.parent)}${tag(p)}</div><div class="acts"><button class="btn s" data-conv="${esc(p.id)}">Convert to attendee</button><button class="btn s" data-ed="${esc(p.id)}">Edit</button></div></div>`).join('')+'</div>':''},0);const q=$('#q').value.trim().toLowerCase(),br=$('#fBranch').value,fp=$('#fPay').value;
  const rows=people.filter(p=>(!q||[p.name,p.nick,p.household,p.parent].join(' ').toLowerCase().includes(q))&&(!br||p.branch===br)&&(!fp||stat(p)===fp));
  if(!people.length){$('#list').innerHTML='<div class="empty card"><h3>No one registered yet</h3><p>Share the registration link with the family.</p></div>';return}
  if(!rows.length){$('#list').innerHTML='<div class="empty">No attendees match this search.</div>';return}
@@ -834,7 +854,7 @@ const sim=(a,b)=>{const x=phon(a),y=phon(b);if(!x||!y)return 0;if(x===y)return 1
  const inc=(y.includes(x)||x.includes(y))&&Math.min(x.length,y.length)>=3?.85:0;return Math.max(r,tok*.95,inc)};
 const fuzzy=(q,list,min=.6)=>list.map(v=>({v,s:sim(q,v)})).filter(o=>o.s>=min).sort((a,b)=>b.s-a.s);
 const parentCands=()=>{const g=F.gen.value,br=F.branch.value;const want=g==='sp'?['1','2','3','4','5']:g==='2'?['1']:g==='3'?['2']:g==='4'?['3']:g==='5'?['4']:['1','2','3','4','5'];
- let names=people.filter(p=>(!br||p.branch===br)&&want.includes(p.gen)).map(p=>p.name);if((g==='2'||g==='sp')&&br)names.unshift(br);
+ let names=everyone.filter(p=>(!br||p.branch===br)&&want.includes(p.gen)).map(p=>p.name);if((g==='2'||g==='sp')&&br)names.unshift(br);
  if(g==='sp'||g==='2'){const cs=(cfg.sp||{})[br];if(cs&&g==='2')names.push(cs)}return [...new Set(names)]};
 const hhCands=()=>{const c={};for(const p of people)if(p.household)c[p.household]=(c[p.household]||0)+1;return c};
 const showSug=(box,inp,items,label)=>{if(!items.length||inp.readOnly){box.hidden=true;box.innerHTML='';return}
@@ -877,6 +897,56 @@ $('#phFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
  $('#phNote').textContent='Opening photo…';const b=await cropPhoto(f);$('#phFile').value='';
  if(!b){$('#phNote').textContent=pendingPhoto||F.photo.value?'Photo kept as before.':'Required: a clear face photo for the name tag and family tree.';return}
  pendingPhoto=b;$('#phNote').textContent='Photo ready. It uploads when you submit. Tap “Change photo” to crop again.';showPhoto({})});
+/* family tree only */
+let rmode='att';
+const setRm=m=>{rmode=m;for(const b of document.querySelectorAll('[data-rm]'))b.setAttribute('aria-pressed',b.dataset.rm===m);
+ $('#f').hidden=m==='tree';$('#tf').hidden=m!=='tree';
+ $('#modeNote').textContent=m==='tree'?'For relatives who are not attending, or who have passed away. No fee and no contact details needed. You can add several people at once.':'For everyone coming to the reunion. '+peso(fee())+' per person.';
+ if(m==='tree'&&!trows.length)addTrow()};
+for(const b of document.querySelectorAll('[data-rm]'))b.addEventListener('click',()=>setRm(b.dataset.rm));
+const brOpts=cur=>{const k1=cfg.kids||[],k2=cfg.kids2||[],o=b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`;return '<option value="">Choose…</option>'+(k1.length?`<optgroup label="Children with Tan Kim See">${k1.map(o).join('')}</optgroup>`:'')+(k2.length?`<optgroup label="Children with Irene Lao Roa">${k2.map(o).join('')}</optgroup>`:'')};
+const genOpts=cur=>'<option value="">Choose…</option>'+Object.entries(GEN).map(([k,v])=>`<option value="${k}"${k===cur?' selected':''}>${esc(v)}</option>`).join('');
+const addTrow=()=>{const prev=trows[trows.length-1]||{};trows.push({id:Math.random().toString(36).slice(2),branch:prev.branch||'',gen:'',name:'',parent:'',deceased:'false',birth_year:'',death_year:'',blob:null});drawTrows()};
+const drawTrows=()=>{$('#trows').innerHTML=trows.map((r,i)=>`<div class="card trow" data-r="${r.id}"><div class="trh"><b>Person ${i+1}</b>${trows.length>1?`<button type="button" class="btn s d" data-tdel="${r.id}">Remove</button>`:''}</div>
+ <div class="g">
+ <label class="full">Full name *<input data-k="name" value="${esc(r.name)}"></label>
+ <label>Branch: which child of Calixto Yu *<select data-k="branch">${brOpts(r.branch)}</select></label>
+ <label>Generation *<select data-k="gen">${genOpts(r.gen)}</select></label>
+ <label class="full"><span>${r.gen==='sp'?'Married to *':r.gen==='1'?'Parent':'Their father or mother *'}</span><input data-k="parent" value="${esc(r.gen==='1'?'Calixto Yu':r.parent)}"${r.gen==='1'?' readonly':''} autocomplete="off"><span class="sugg" hidden></span></label>
+ <label>Living / deceased<select data-k="deceased"><option value="false"${r.deceased==='false'?' selected':''}>Living</option><option value="true"${r.deceased==='true'?' selected':''}>Deceased (in loving memory)</option></select></label>
+ <label>Birth year (optional)<input data-k="birth_year" type="number" inputmode="numeric" min="1850" max="2030" value="${esc(r.birth_year)}"></label>
+ <label${r.deceased==='true'?'':' hidden'}>Year passed (optional)<input data-k="death_year" type="number" inputmode="numeric" min="1850" max="2030" value="${esc(r.death_year)}"></label>
+ </div>
+ <div class="ph" style="margin-top:10px">${r.blob?`<img class="big" alt="" src="${URL.createObjectURL(r.blob)}">`:'<div class="big">+</div>'}<div><label class="btn s" for="tph-${r.id}">${r.blob?'Change photo':'Add photo (optional)'}</label><input type="file" id="tph-${r.id}" data-k="photo" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></div></div></div>`).join('')};
+const rowOf=el=>trows.find(r=>r.id===el.closest('[data-r]').dataset.r);
+const treeCands=r=>{const want={'2':['1'],'3':['2'],'4':['3'],'5':['4'],'sp':['1','2','3','4','5']}[r.gen]||['1','2','3','4','5'];
+ let n=everyone.filter(p=>(!r.branch||p.branch===r.branch)&&want.includes(p.gen)).map(p=>p.name);
+ n=n.concat(trows.filter(x=>x!==r&&x.name&&(!r.branch||x.branch===r.branch)&&want.includes(x.gen)).map(x=>x.name));
+ if((r.gen==='2'||r.gen==='sp')&&r.branch)n.unshift(r.branch);return [...new Set(n.filter(Boolean))]};
+$('#trows').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k||k==='photo')return;const r=rowOf(e.target);r[k]=e.target.value;
+ if(k==='parent'){const q=r.parent.trim(),c=treeCands(r),box=e.target.nextElementSibling;showSug(box,e.target,(q?fuzzy(q,c,.6).filter(o=>o.v!==q):c.slice(0,6).map(v=>({v}))).slice(0,6),q?'Did you mean:':'Already listed in this branch:')}});
+$('#trows').addEventListener('change',async e=>{const k=e.target.dataset.k;if(!k)return;const r=rowOf(e.target);
+ if(k==='photo'){const f=e.target.files[0];if(!f)return;const b=await cropPhoto(f);if(b){r.blob=b;drawTrows()}return}
+ if(k==='gen'||k==='deceased'||k==='branch'){if(k==='gen'&&r.gen==='1')r.parent='Calixto Yu';else if(k==='gen'&&r.parent==='Calixto Yu')r.parent='';drawTrows()}});
+$('#trows').addEventListener('focusin',e=>{if(e.target.dataset.k==='parent'&&!e.target.readOnly){const r=rowOf(e.target);if(!r.parent){const c=treeCands(r);showSug(e.target.nextElementSibling,e.target,c.slice(0,6).map(v=>({v})),'Already listed in this branch:')}}});
+$('#trows').addEventListener('focusout',e=>{const k=e.target.dataset.k;if((k==='name'||k==='parent')&&!e.target.readOnly){const r=rowOf(e.target);const v=properName(e.target.value);if(v!==e.target.value){e.target.value=v;r[k]=v}}});
+$('#trows').addEventListener('click',e=>{const d=e.target.closest('[data-tdel]');if(d){trows=trows.filter(r=>r.id!==d.dataset.tdel);drawTrows();return}
+ const sb=e.target.closest('.sugg button');if(sb){const inp=sb.closest('label').querySelector('input');const r=rowOf(inp);inp.value=r.parent=sb.dataset.v;sb.parentElement.hidden=true}});
+$('#tAdd').addEventListener('click',()=>{addTrow();const all=document.querySelectorAll('.trow');all[all.length-1].scrollIntoView({behavior:'smooth',block:'start'})});
+$('#tSave').addEventListener('click',async()=>{for(const r of trows){r.name=properName(r.name);r.parent=r.gen==='1'?'Calixto Yu':properName(r.parent)}
+ const bad=trows.map((r,i)=>{const m=[];if(!r.name)m.push('name');if(!r.branch)m.push('branch');if(!r.gen)m.push('generation');if(!r.parent)m.push(r.gen==='sp'?'married to':'parent');
+  if(['3','4','5'].includes(r.gen)&&r.parent&&(norm(r.parent)===norm(r.branch)||[...(cfg.kids||[]),...(cfg.kids2||[])].some(k=>norm(k)===norm(r.parent))))m.push('parent should be their own father or mother, not the branch head');
+  return m.length?`Person ${i+1}: ${m.join(', ')}`:''}).filter(Boolean);
+ if(bad.length)return ask('Please complete: '+bad.join('; ')+'.');
+ const dup=trows.find(r=>everyone.some(p=>norm(p.name)===norm(r.name)&&p.branch===r.branch));
+ if(dup&&!await ask(`"${dup.name}" is already in the ${dup.branch} branch. Add them again anyway?`,'',true))return;
+ const btn=$('#tSave');btn.disabled=true;
+ try{const out=[];for(const r of trows){let photo='';if(r.blob){btn.textContent='Uploading photos…';photo=await uploadTo('reunion-photos','uploads',r.blob)}
+   out.push({name:r.name,branch:r.branch,gen:r.gen,parent:r.parent,deceased:r.deceased==='true',birth_year:r.birth_year,death_year:r.deceased==='true'?r.death_year:'',photo})}
+  btn.textContent='Saving…';const n=await rpc('reunion_add_tree',{p:out});trows=[];await load();
+  await ask(`Thank you! ${n} ${n===1?'person was':'people were'} added to the family tree.`);setRm('att');show('tree')}
+ catch(err){ask('Could not save: '+err.message)}finally{btn.disabled=false;btn.textContent='Add to family tree'}});
+
 /* photo cropper */
 const cropPhoto=file=>new Promise(async resolve=>{let bmp;try{bmp=await createImageBitmap(file)}catch{ask('Sorry, that photo could not be opened. Please try a JPG or PNG.');return resolve(null)}
  const dlg=$('#cropDlg'),cv=$('#cropC'),ctx=cv.getContext('2d'),zr=$('#cropZ'),S=cv.width;let rot=0,z=1,x=0,y=0;
@@ -906,9 +976,9 @@ F.addEventListener('submit',async e=>{e.preventDefault();
  F.emerg.value=[$('#emName').value.trim(),$('#emNum').value.trim()].filter(Boolean).join(' - ');
  const d={};for(const el of F.elements)if(el.name)d[el.name]=el.value.trim();
  const req=isAdm()?[F.name]:[...F.querySelectorAll('[required]')];
- if(!isAdm()&&['3','4','5'].includes(F.gen.value)&&d.parent){const pn=norm(d.parent),head=pn===norm(d.branch)||pn==='calixto yu'||people.some(p=>p.gen==='1'&&norm(p.name)===pn)||[...(cfg.kids||[]),...(cfg.kids2||[])].some(k=>norm(k)===pn);
+ if(!isAdm()&&['3','4','5'].includes(F.gen.value)&&d.parent){const pn=norm(d.parent),head=pn===norm(d.branch)||pn==='calixto yu'||everyone.some(p=>p.gen==='1'&&norm(p.name)===pn)||[...(cfg.kids||[]),...(cfg.kids2||[])].some(k=>norm(k)===pn);
   if(head)return ask(`"${d.parent}" is a child of Calixto Yu (the branch head). For a ${GEN[F.gen.value].toLowerCase()}, please enter your own father or mother instead.`);
-  const want={'3':'2','4':'3','5':'4'}[F.gen.value],m=people.find(p=>norm(p.name)===pn&&p.gen!=='sp');
+  const want={'3':'2','4':'3','5':'4'}[F.gen.value],m=everyone.find(p=>norm(p.name)===pn&&p.gen!=='sp');
   if(m&&m.gen&&m.gen!==want&&!await ask(`"${m.name}" is registered as a ${GEN[m.gen].toLowerCase()}, but a ${GEN[F.gen.value].toLowerCase()}'s parent should be a ${GEN[want].toLowerCase()}. Tap Cancel to fix it, or OK if this is correct.`,'',true))return}
  if(!isAdm()){const c=Object.keys(hhCands());if(d.household&&!c.includes(d.household)){const m=fuzzy(d.household,c,.8)[0];if(m&&await ask(`Did you mean the household "${m.v}"? Tap OK to use that name, or Cancel to keep "${d.household}".`,'',true)){d.household=m.v;F.household.value=m.v}}
   const pc=parentCands();if(d.parent&&F.gen.value!=='1'&&!pc.includes(d.parent)){const m=fuzzy(d.parent,pc,.8)[0];if(m&&await ask(`Did you mean "${m.v}"? Tap OK to use that name, or Cancel to keep "${d.parent}".`,'',true)){d.parent=m.v;F.parent.value=m.v}}}
@@ -928,10 +998,13 @@ F.addEventListener('submit',async e=>{e.preventDefault();
   else show(was?'list':'paid')}
  catch(err){ask('Could not save: '+err.message.replace(/^Missing field: (\w+)/,'please fill in $1')+'.')}
  finally{btn.disabled=false;btn.textContent=editId?'Save changes':'Submit registration'}});
-async function remove(){const p=people.find(x=>x.id===editId);if(!p||!await ask(`Delete ${p.name}? This can't be undone.`,'',true))return;
+async function remove(){const p=everyone.find(x=>x.id===editId);if(!p||!await ask(`Delete ${p.name}? This can't be undone.`,'',true))return;
  try{await rpc('reunion_admin_delete',{p_code:code,p_id:editId});editId=null;await load();show('list')}catch(err){ask('Could not delete: '+err.message)}}
+$('#treeOnlyAdm').addEventListener('click',e=>{const ed=e.target.closest('[data-ed]'),cv=e.target.closest('[data-conv]');const b=ed||cv;if(!b)return;
+ editId=b.dataset.ed||b.dataset.conv;show('form');fillForm(everyone.find(p=>p.id===editId)||{});
+ if(cv){F.attending.value='true';ask('Fill in the rest of their details (household, contact, shirt and so on), then tap Save changes. They will then count as an attendee.')}});
 $('#list').addEventListener('click',async e=>{const ed=e.target.closest('[data-ed]'),pay=e.target.closest('[data-pay]');
- if(ed){editId=ed.dataset.ed;show('form');fillForm(people.find(p=>p.id===editId)||{})}
+ if(ed){editId=ed.dataset.ed;show('form');fillForm(everyone.find(p=>p.id===editId)||{})}
  if(pay){const p=people.find(x=>x.id===pay.dataset.pay);if(!p||!await ask(`Mark ${p.name} as paid (${peso(fee())})?`,'',true))return;
   try{await rpc('reunion_admin_pay',{p_code:code,p_id:p.id,p_amount:fee()});await load()}catch(err){ask('Could not save: '+err.message)}}});
 for(const id of['#q','#fBranch','#fPay'])$(id).addEventListener('input',renderList);
