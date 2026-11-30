@@ -96,6 +96,7 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 .ti{display:flex;align-items:center;gap:10px;padding:5px 0}.ti .av{width:40px;height:40px;font-size:15px;flex:none}
 .ti .n{font-weight:700}.ti .m{font-size:13px;color:var(--mute)}
 .ghost .av{opacity:.5}.ghost .n{color:var(--mute);font-style:italic}
+.qr{display:block;width:min(260px,100%);height:auto;border-radius:12px;margin:4px 0 14px;border:1px solid var(--line)}
 [hidden]{display:none!important}
 @media(max-width:700px){.tally{grid-template-columns:repeat(2,minmax(0,1fr))}.sum{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.g{grid-template-columns:minmax(0,1fr)}.pr{grid-template-columns:52px minmax(0,1fr)}.pr .av{grid-row:1/span 3;align-self:start}.pr .acts{grid-column:2;grid-row:auto;justify-content:flex-start}}
@@ -137,6 +138,7 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 <form class="card" id="pyf" style="max-width:620px" autocomplete="off" novalidate>
 <fieldset><legend>Upload payment proof</legend>
 <p class="note" id="pyInfo" style="white-space:pre-line"></p>
+<img class="qr" src="/bpi-qr.jpg" alt="BPI InstaPay QR code, account name Calixto Yu" width="260" height="273">
 <label>Household *<select name="hh" required></select></label>
 <div id="pyWho" style="margin:10px 0"></div>
 <div class="g"><label>Total amount paid (₱) *<input name="amount" type="number" min="1" step="1" inputmode="numeric" required></label>
@@ -204,6 +206,7 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 </div></fieldset>
 <fieldset id="payFs"><legend>Payment</legend>
 <p class="note" id="regPayInfo" style="white-space:pre-line;margin-top:0"></p>
+<img class="qr" src="/bpi-qr.jpg" alt="BPI InstaPay QR code, account name Calixto Yu" width="260" height="273">
 <label>How are you paying? *<select name="pay_method" required><option value="">Choose…</option><option value="online_now">I already paid online (GCash / bank): upload proof now</option><option value="online_later">I'll pay online later and upload proof then</option><option value="cash">I'll pay cash to the committee</option></select></label>
 <div id="proofBox" hidden style="margin-top:12px">
 <div class="g"><label>Amount paid (₱) *<input name="pay_amount" type="number" min="1" step="1" inputmode="numeric"></label>
