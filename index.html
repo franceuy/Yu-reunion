@@ -105,6 +105,12 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 .post{margin-bottom:16px;padding:0;overflow:hidden}.post img{display:block;width:100%;height:auto;background:var(--bg)}
 .post .pb{padding:16px 18px}.post h2{font-size:22px;margin-bottom:4px}.post .when{font-size:13px;color:var(--mute);margin-bottom:10px}
 .post .txt{white-space:pre-line;margin:0}
+.cmr{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:8px;align-items:center}
+.cmr button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--bad);font-size:18px;cursor:pointer}
+@media(max-width:600px){.cmr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.cmr input:first-child{grid-column:1/-1}}
+.over{color:var(--bad)!important}.track i.ov{background:var(--bad)!important}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line)}.ex:first-child{border-top:0}
+.ex .d{font-weight:700}.ex .a{text-align:right;font-weight:800;white-space:nowrap}.ex .m{font-size:13px;color:var(--mute)}
 [hidden]{display:none!important}
 @media(max-width:700px){.tally{grid-template-columns:repeat(2,minmax(0,1fr))}.sum{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.g{grid-template-columns:minmax(0,1fr)}.pr{grid-template-columns:52px minmax(0,1fr)}.pr .av{grid-row:1/span 3;align-self:start}.pr .acts{grid-column:2;grid-row:auto;justify-content:flex-start}}
@@ -132,6 +138,7 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 <button role="tab" data-v="form" aria-selected="false">+ Register</button>
 <button role="tab" data-v="list" aria-selected="false" class="adm">Attendees</button>
 <button role="tab" data-v="pay" aria-selected="false" class="adm" id="payTab">Payments</button>
+<button role="tab" data-v="exp" aria-selected="false" class="adm">Expenses</button>
 <button role="tab" data-v="sum" aria-selected="false" class="adm">Summary</button>
 <button role="tab" data-v="set" aria-selected="false" class="adm">Settings</button>
 <button role="tab" data-v="login" aria-selected="false" id="loginTab">Committee</button>
@@ -173,6 +180,36 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 <p class="note" id="pyNote">Required: GCash or bank screenshot showing the amount and reference number.</p></div></div>
 </fieldset>
 <div class="row"><button type="button" class="btn" id="pyCancel">Cancel</button><button class="btn p" id="pySave">Submit proof</button></div>
+</form>
+</section>
+
+<section id="v-exp" hidden>
+<div class="sum" id="finTop"></div>
+<div class="row" style="justify-content:flex-start;margin:14px 0"><button class="btn p" id="addExp" type="button">+ Add expense</button><button class="btn s" id="expCsv" type="button">Copy expenses (CSV)</button></div>
+<div id="comCards"></div>
+<div class="bar" style="margin-top:18px"><select id="expF"><option value="">All committees</option></select><select id="expS"><option value="">All statuses</option><option value="paid">Paid</option><option value="reimburse">To reimburse</option><option value="reimbursed">Reimbursed</option></select></div>
+<div id="expList"></div>
+<details class="card" style="margin-top:18px"><summary style="font:700 17px Outfit,sans-serif;cursor:pointer;min-height:32px">Committees, heads &amp; budgets</summary>
+<form id="cmf" novalidate><div id="cmRows" style="margin-top:12px"></div>
+<div class="row"><button type="button" class="btn s" id="cmAdd">+ Add committee</button><button class="btn p">Save committees</button></div></form></details>
+</section>
+
+<section id="v-expf" hidden>
+<form class="card" id="ef" novalidate style="max-width:640px">
+<fieldset><legend id="efTitle">Add expense</legend><div class="g">
+<label>Committee *<select name="committee_id"></select></label>
+<label>Date *<input name="spent_on" type="date"></label>
+<label class="full">Description *<input name="description" maxlength="300" placeholder="e.g. Deposit for Dakak dinner"></label>
+<label>Amount (₱) *<input name="amount" type="number" min="0" step="0.01" inputmode="decimal"></label>
+<label>Paid by<input name="paid_by" placeholder="Who paid"></label>
+<label>Status<select name="status"><option value="paid">Paid from reunion funds</option><option value="reimburse">Paid personally, to reimburse</option><option value="reimbursed">Reimbursed</option></select></label>
+<label>Notes<input name="notes"></label>
+</div>
+<div class="ph" style="margin-top:12px"><div class="big" id="ePv" style="border-radius:12px">₱</div><div>
+<label class="btn s" for="eFile">Attach receipt</label><input type="file" id="eFile" accept="image/*">
+<button type="button" class="btn s d" id="eDel" hidden>Remove</button><input type="hidden" name="receipt">
+<p class="note" id="eNote">Photo of the receipt or invoice (optional).</p></div></div></fieldset>
+<div class="row"><button type="button" class="btn" id="efCancel">Cancel</button><button class="btn p" id="efSave">Save expense</button></div>
 </form>
 </section>
 
@@ -284,7 +321,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const peso=n=>'₱'+Math.round(n||0).toLocaleString('en-PH');
 const GEN={'1':'Child of Calixto Yu','2':'Grandchild','3':'Great-grandchild','4':'Great-great-grandchild','sp':'Spouse / in-law'};
-let cfg={fee:6000,kids:[],pay_info:''},news=[],nBlob=null,people=[],pays=[],prBlob=null,pyBlob=null,code=null,editId=null,pendingPhoto=null;
+let fin={committees:[],expenses:[]},eBlob=null,expEdit=null,cfg={fee:6000,kids:[],pay_info:''},news=[],nBlob=null,people=[],pays=[],prBlob=null,pyBlob=null,code=null,editId=null,pendingPhoto=null;
 try{code=sessionStorage.getItem('reunionCode')}catch{}
 const isAdm=()=>!!code;
 
@@ -313,8 +350,8 @@ const ask=(msg,txt,confirmOnly)=>new Promise(r=>{$('#dlgMsg').textContent=msg;co
  const done=v=>{$('#dlg').hidden=true;$('#dlgYes').onclick=$('#dlgNo').onclick=null;r(v)};$('#dlgYes').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false);if(txt){t.focus();t.select()}});
 
 /* tabs */
-const VIEWS=['news','paid','tree','form','proof','list','pay','sum','set','login'];
-const show=v=>{if(!isAdm()&&['list','pay','sum','set'].includes(v))v='login';if(isAdm()&&v==='login')v='list';
+const VIEWS=['news','exp','expf','paid','tree','form','proof','list','pay','sum','set','login'];
+const show=v=>{if(!isAdm()&&['list','pay','sum','set','exp','expf'].includes(v))v='login';if(isAdm()&&v==='login')v='list';
  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.v===v);for(const s of VIEWS)$('#v-'+s).hidden=s!==v;
  if(v==='form'&&!editId)fillForm({});if(v==='proof')fillProof();if(v==='set'){$('#sf').info.value=cfg.pay_info||'';$('#sf').fee.value=fee();$('#sf').kids.value=(cfg.kids||[]).join('\n')}
  const h=v==='news'?'':'#'+(v==='form'?'register':v);if(location.hash!==h)history.replaceState(null,'',location.pathname+h);window.scrollTo({top:0})};
@@ -327,6 +364,7 @@ const load=async()=>{const st=$('#status');
   const [c,rows]=await Promise.all([api('/rest/v1/reunion_config?select=fee,kids,pay_info&id=eq.1'),
    isAdm()?rpc('reunion_admin_list',{p_code:code}):api('/rest/v1/reunion_attendees?select=id,name,nick,household,branch,gen,parent,photo,paid,pay_status&order=name')]);
   pays=isAdm()?(await rpc('reunion_admin_payments',{p_code:code})||[]):[];
+  fin=isAdm()?(await rpc('reunion_admin_finance',{p_code:code})||fin):fin;
   if(c&&c[0])cfg={fee:Number(c[0].fee)||0,kids:c[0].kids||[],pay_info:c[0].pay_info||''};people=rows||[];
   st.textContent=isAdm()?'Committee view. Updates every 30 seconds.':'Updates every 30 seconds.';render()}
  catch(e){if(isAdm()&&/passcode/i.test(e.message)){logout();ask('Your committee passcode has changed. Please log in again.');return}st.textContent="Can't reach the list right now. Check your connection."}};
@@ -338,7 +376,7 @@ const render=()=>{
  $('#tReg').textContent=tot;$('#tPaid').textContent=full;$('#tCol').textContent=peso(col);$('#tBal').textContent=peso(Math.max(0,exp-col));
  const hhs=[...new Set(people.map(p=>p.household).filter(Boolean))].sort();$('#hhList').innerHTML=hhs.map(b=>`<option value="${esc(b)}">`).join('');
  const fb=$('#fBranch'),cur=fb.value;fb.innerHTML='<option value="">All branches</option>'+branchList().map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
- fillBranches();renderPaid();renderTree();renderNews();if(isAdm()){renderList();renderSum(col,exp);renderPays()}
+ fillBranches();renderPaid();renderTree();renderNews();if(isAdm()){renderList();renderSum(col,exp);renderPays();renderFin(col)}
  if($('#v-proof').hidden===false&&!$('#pyf').hh.value)fillProof()};
 
 const nameRow=p=>`<div class="pr" style="padding:8px 0">${avatar(p,'av')}<div class="n">${esc(p.name)}${p.nick?` <i>“${esc(p.nick)}”</i>`:''}</div><div class="m">${esc(p.household||'')}${chk(p)?' · proof sent, being checked':stat(p)==='part'?' · partial, balance '+peso(fee()-paid(p)):''}</div></div>`;
@@ -395,6 +433,64 @@ const renderSum=(col,exp)=>{if(!people.length){$('#sum').innerHTML='<div class="
  ${diets.length?'<p class="note">'+diets.map(p=>esc(p.nick||p.name)+': '+esc(p.diet)).join(' · ')+'</p>':''}</div>
  <div class="card"><h2>Shirt sizes</h2>${Object.keys(shirts).length?'<table><tbody>'+Object.entries(shirts).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v}</td></tr>`).join('')+'</tbody></table>':'<p class="note">No sizes yet.</p>'}</div>
  <div class="card"><h2>Unpaid and partial (${unpaid.length})</h2>${unpaid.length?'<table><tbody>'+unpaid.slice(0,80).map(p=>`<tr><td>${esc(p.name)}<br><span class="note">${esc(p.phone||'')}</span></td><td class="r">${peso(fee()-paid(p))}</td></tr>`).join('')+'</tbody></table>':'<p class="note">Everyone is paid.</p>'}</div>`};
+
+/* expenses (committee) */
+const cName=id=>(fin.committees.find(c=>c.id===id)||{}).name||'Unassigned';
+const ST={paid:['Paid','ok'],reimburse:['To reimburse','part'],reimbursed:['Reimbursed','chk']};
+const renderFin=col=>{const C=fin.committees,E=fin.expenses;
+ const spent=E.reduce((s,e)=>s+Number(e.amount||0),0),owed=E.filter(e=>e.status==='reimburse').reduce((s,e)=>s+Number(e.amount||0),0),bud=C.reduce((s,c)=>s+Number(c.budget||0),0);
+ const cash=col-E.filter(e=>e.status!=='reimburse').reduce((s,e)=>s+Number(e.amount||0),0);
+ $('#finTop').innerHTML=`<div class="card"><h2>Money in and out</h2><table><tbody>
+  <tr><td>Collected from registrations</td><td class="r">${peso(col)}</td></tr>
+  <tr><td>Spent so far</td><td class="r">${peso(spent)}</td></tr>
+  <tr><td>Owed to members (to reimburse)</td><td class="r">${peso(owed)}</td></tr>
+  <tr><td><b>Cash on hand</b></td><td class="r"><b class="${cash<0?'over':''}">${peso(cash)}</b></td></tr></tbody></table>
+  <p class="note">Cash on hand = collected minus expenses paid from reunion funds and reimbursements.</p></div>
+  <div class="card"><h2>Budget</h2><table><tbody><tr><td>Total budget</td><td class="r">${peso(bud)}</td></tr><tr><td>Spent</td><td class="r">${peso(spent)}</td></tr>
+  <tr><td><b>Remaining</b></td><td class="r"><b class="${bud-spent<0?'over':''}">${peso(bud-spent)}</b></td></tr>
+  <tr><td>If everyone registered pays</td><td class="r">${peso(people.length*fee())}</td></tr></tbody></table>${bud?'':'<p class="note">Set each committee\'s budget under “Committees, heads & budgets” below.</p>'}</div>`;
+ $('#comCards').innerHTML='<div class="card"><h2 style="font-size:18px;margin-bottom:10px">By committee</h2>'+C.map(c=>{const sp=E.filter(e=>e.committee_id===c.id).reduce((s,e)=>s+Number(e.amount||0),0),b=Number(c.budget||0),pct=b?Math.min(100,sp/b*100):0,ov=b&&sp>b;
+  return `<div style="padding:8px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(c.name)}</b><span class="${ov?'over':''}" style="white-space:nowrap">${peso(sp)}${b?' of '+peso(b):''}</span></div>
+  <div class="note" style="margin:2px 0 6px">${c.head?'Head: '+esc(c.head):'No head assigned'}${b?' · '+(ov?'over by '+peso(sp-b):peso(b-sp)+' left'):' · no budget set'}</div>${b?`<div class="track"><i class="${ov?'ov':''}" style="width:${pct.toFixed(1)}%"></i></div>`:''}</div>`}).join('')+
+  (E.some(e=>!e.committee_id)?`<p class="note">Unassigned: ${peso(E.filter(e=>!e.committee_id).reduce((s,e)=>s+Number(e.amount||0),0))}</p>`:'')+'</div>';
+ const ef=$('#expF'),cur=ef.value;ef.innerHTML='<option value="">All committees</option>'+C.map(c=>`<option value="${esc(c.id)}"${c.id===cur?' selected':''}>${esc(c.name)}</option>`).join('');
+ renderExpList();if(!$('#cmf').dataset.dirty)renderCm()};
+const renderExpList=()=>{const f=$('#expF').value,st=$('#expS').value,rows=fin.expenses.filter(e=>(!f||e.committee_id===f)&&(!st||e.status===st));
+ $('#expList').innerHTML='<div class="card">'+(rows.length?rows.map(e=>{const[sl,sc]=ST[e.status]||ST.paid;return `<div class="ex"><div class="d">${esc(e.description)}</div><div class="a">${peso(e.amount)}</div>
+  <div class="m">${esc(new Date(e.spent_on+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}))} · ${esc(cName(e.committee_id))}${e.paid_by?' · paid by '+esc(e.paid_by):''}${e.notes?' · '+esc(e.notes):''} <span class="pill ${sc}">${sl}</span></div>
+  <div style="display:flex;gap:6px;justify-content:flex-end">${okProof(e.receipt)?`<a class="btn s" href="${esc(proofUrl(e.receipt))}" target="_blank" rel="noopener">Receipt</a>`:''}<button class="btn s" data-xe="${esc(e.id)}">Edit</button></div></div>`}).join(''):'<p class="note">No expenses recorded yet.</p>')+'</div>'};
+$('#expF').addEventListener('input',renderExpList);$('#expS').addEventListener('input',renderExpList);
+const EF=$('#ef');
+const openExp=e=>{expEdit=e?e.id:null;EF.reset();EF.receipt.value='';eBlob=null;$('#eFile').value='';
+ EF.committee_id.innerHTML=fin.committees.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')+'<option value="">Unassigned</option>';
+ const d=e||{spent_on:new Date(Date.now()+8*3600e3).toISOString().slice(0,10),status:'paid',committee_id:$('#expF').value||(fin.committees[0]||{}).id||''};
+ for(const el of EF.elements)if(el.name&&d[el.name]!=null)el.value=d[el.name];
+ $('#efTitle').textContent=e?'Edit expense':'Add expense';$('#efSave').textContent=e?'Save changes':'Save expense';
+ let del=$('#efDelBtn');if(e&&!del){del=document.createElement('button');del.type='button';del.id='efDelBtn';del.className='btn d';del.textContent='Delete';$('#efCancel').before(del);del.addEventListener('click',delExp)}else if(!e&&del)del.remove();
+ const pv=$('#ePv');pv.outerHTML=okProof(EF.receipt.value)?`<img class="big" id="ePv" style="border-radius:12px" alt="" src="${esc(proofUrl(EF.receipt.value))}">`:'<div class="big" id="ePv" style="border-radius:12px">₱</div>';
+ $('#eDel').hidden=!okProof(EF.receipt.value);$('#eNote').textContent='Photo of the receipt or invoice (optional).';show('expf')};
+$('#addExp').addEventListener('click',()=>openExp(null));
+$('#expList').addEventListener('click',e=>{const b=e.target.closest('[data-xe]');if(b)openExp(fin.expenses.find(x=>x.id===b.dataset.xe))});
+$('#efCancel').addEventListener('click',()=>show('exp'));
+$('#eFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;eBlob=await imgPrep(f,$('#eNote'));if(eBlob){preview('#ePv',eBlob);$('#eDel').hidden=false}});
+$('#eDel').addEventListener('click',()=>{eBlob=null;EF.receipt.value='';$('#eFile').value='';$('#ePv').outerHTML='<div class="big" id="ePv" style="border-radius:12px">₱</div>';$('#eDel').hidden=true});
+EF.addEventListener('submit',async e=>{e.preventDefault();const d={};for(const el of EF.elements)if(el.name)d[el.name]=el.value.trim();
+ const miss=[];if(!d.description)miss.push('description');if(d.amount===''||Number(d.amount)<0)miss.push('amount');if(!d.spent_on)miss.push('date');if(miss.length)return ask('Please fill in: '+miss.join(', ')+'.');
+ const btn=$('#efSave');btn.disabled=true;
+ try{if(eBlob){btn.textContent='Uploading receipt…';d.receipt=await uploadTo('reunion-proofs','proofs',eBlob);eBlob=null}
+  d.id=expEdit||'';await rpc('reunion_admin_save_expense',{p_code:code,p:d});await load();show('exp')}
+ catch(err){ask('Could not save: '+err.message)}finally{btn.disabled=false;btn.textContent=expEdit?'Save changes':'Save expense'}});
+async function delExp(){if(!await ask('Delete this expense?','',true))return;try{await rpc('reunion_admin_delete_expense',{p_code:code,p_id:expEdit});await load();show('exp')}catch(err){ask('Could not delete: '+err.message)}}
+const cmRow=c=>`<div class="cmr" data-id="${esc(c.id||'')}"><input placeholder="Committee" value="${esc(c.name||'')}" aria-label="Committee name"><input placeholder="Head" value="${esc(c.head||'')}" aria-label="Committee head"><input type="number" min="0" placeholder="Budget ₱" value="${c.budget?esc(c.budget):''}" aria-label="Budget"><button type="button" aria-label="Remove committee">×</button></div>`;
+const renderCm=()=>{$('#cmRows').innerHTML=fin.committees.map(cmRow).join('')};
+$('#cmAdd').addEventListener('click',()=>{$('#cmRows').insertAdjacentHTML('beforeend',cmRow({}));$('#cmf').dataset.dirty='1'});
+$('#cmRows').addEventListener('click',e=>{const b=e.target.closest('button');if(b){b.parentElement.remove();$('#cmf').dataset.dirty='1'}});
+$('#cmRows').addEventListener('input',()=>{$('#cmf').dataset.dirty='1'});
+$('#cmf').addEventListener('submit',async e=>{e.preventDefault();const rows=[...$('#cmRows').children].map(r=>{const i=r.querySelectorAll('input');return{id:r.dataset.id,name:i[0].value.trim(),head:i[1].value.trim(),budget:i[2].value}}).filter(r=>r.name);
+ try{await rpc('reunion_admin_save_committees',{p_code:code,p:rows});delete $('#cmf').dataset.dirty;await load();ask('Committees saved.')}catch(err){ask('Could not save: '+err.message)}});
+$('#expCsv').addEventListener('click',async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const csv=['Date,Committee,Description,Amount,Paid by,Status,Notes'].concat(fin.expenses.map(e=>[e.spent_on,q(cName(e.committee_id)),q(e.description),e.amount,q(e.paid_by),(ST[e.status]||ST.paid)[0],q(e.notes)].join(','))).join('\n');
+ try{await navigator.clipboard.writeText(csv);ask('Copied. Paste into Excel or Google Sheets.')}catch{ask('Copy the text below and paste it into a spreadsheet.',csv)}});
 
 /* updates */
 const renderNews=()=>{const el=$('#news');
