@@ -561,7 +561,7 @@ const renderSum=(col,exp)=>{if(!people.length){$('#sum').innerHTML='<div class="
  <div class="card"><h2>By family branch</h2>${bars(br,mx(br))}</div>
  <div class="card"><h2>By age group</h2>${bars(ag,mx(ag))}</div>
  <div class="card"><h2>For the committees</h2><table><tbody>
- <tr><td>Pickleball players (Harisson)</td><td class="r">${pb.length}</td></tr><tr><td>Need a room</td><td class="r">${room.length}</td></tr>
+ <tr><td>Pickleball players (Harrison)</td><td class="r">${pb.length}</td></tr><tr><td>Need a room</td><td class="r">${room.length}</td></tr>
  <tr><td>Food restrictions (Vanny)</td><td class="r">${diets.length}</td></tr><tr><td>Photos uploaded</td><td class="r">${people.filter(p=>okPhoto(p.photo)).length} of ${people.length}</td></tr></tbody></table>
  ${diets.length?'<p class="note">'+diets.map(p=>esc(p.nick||p.name)+': '+esc(p.diet)).join(' · ')+'</p>':''}</div>
  <div class="card"><h2>Shirt sizes</h2>${Object.keys(shirts).length?'<table><tbody>'+Object.entries(shirts).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v}</td></tr>`).join('')+'</tbody></table>':'<p class="note">No sizes yet.</p>'}</div>
