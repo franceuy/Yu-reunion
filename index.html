@@ -97,6 +97,11 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 .ti .n{font-weight:700}.ti .m{font-size:13px;color:var(--mute)}
 .ghost .av{opacity:.5}.ghost .n{color:var(--mute);font-style:italic}
 .qr{display:block;width:min(260px,100%);height:auto;border-radius:12px;margin:4px 0 14px;border:1px solid var(--line)}
+.cta{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:light-dark(#eaf4f3,#14303a)}
+.cta h2{font-size:20px}a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.post{margin-bottom:16px;padding:0;overflow:hidden}.post img{display:block;width:100%;height:auto;background:var(--bg)}
+.post .pb{padding:16px 18px}.post h2{font-size:22px;margin-bottom:4px}.post .when{font-size:13px;color:var(--mute);margin-bottom:10px}
+.post .txt{white-space:pre-line;margin:0}
 [hidden]{display:none!important}
 @media(max-width:700px){.tally{grid-template-columns:repeat(2,minmax(0,1fr))}.sum{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.g{grid-template-columns:minmax(0,1fr)}.pr{grid-template-columns:52px minmax(0,1fr)}.pr .av{grid-row:1/span 3;align-self:start}.pr .acts{grid-column:2;grid-row:auto;justify-content:flex-start}}
@@ -117,7 +122,8 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 
 <main>
 <div class="tabs" role="tablist">
-<button role="tab" data-v="paid" aria-selected="true">Payment status</button>
+<button role="tab" data-v="news" aria-selected="true">Updates</button>
+<button role="tab" data-v="paid" aria-selected="false">Payment status</button>
 <button role="tab" data-v="tree" aria-selected="false">Family tree</button>
 <button role="tab" data-v="form" aria-selected="false">+ Register</button>
 <button role="tab" data-v="list" aria-selected="false" class="adm">Attendees</button>
@@ -128,7 +134,22 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 </div>
 <div class="status" id="status">Connecting…</div>
 
-<section id="v-paid">
+<section id="v-news">
+<div class="card cta"><div><h2>Registration is open</h2><p class="note" style="margin:4px 0 0">Register every member of your household on or before December 31, 2026.</p></div>
+<div class="row" style="margin:0;justify-content:flex-start"><a class="btn p" href="#register">Register now</a><a class="btn" href="#proof">Upload payment proof</a></div></div>
+<form class="card admf" id="nf" style="margin-top:14px" novalidate>
+<fieldset><legend>Post an update (committee)</legend>
+<label>Title *<input name="title" maxlength="200"></label>
+<label style="margin-top:10px">Message<textarea name="body" rows="5"></textarea></label>
+<div class="ph" style="margin-top:12px"><div class="big" id="nPv" style="border-radius:12px">+</div><div>
+<label class="btn s" for="nFile">Add picture (optional)</label><input type="file" id="nFile" accept="image/*">
+<p class="note" id="nNote">A poster or photo shown with the update.</p></div></div></fieldset>
+<div class="row"><button class="btn p" id="nSave">Post update</button></div>
+</form>
+<div id="news" style="margin-top:14px"></div>
+</section>
+
+<section id="v-paid" hidden>
 <div class="bar"><input id="q2" type="search" placeholder="Find your name"><button class="btn p" id="goProof" type="button">Upload payment proof</button></div>
 <div class="sum"><div class="card"><h2 id="hPaid">Paid</h2><div id="lPaid"></div></div><div class="card"><h2 id="hUn">Not yet paid</h2><div id="lUn"></div></div></div>
 <p class="note" id="payNote" style="margin-top:12px"></p>
@@ -259,7 +280,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const peso=n=>'₱'+Math.round(n||0).toLocaleString('en-PH');
 const GEN={'1':'Child of Calixto Yu','2':'Grandchild','3':'Great-grandchild','4':'Great-great-grandchild','sp':'Spouse / in-law'};
-let cfg={fee:6000,kids:[],pay_info:''},people=[],pays=[],prBlob=null,pyBlob=null,code=null,editId=null,pendingPhoto=null;
+let cfg={fee:6000,kids:[],pay_info:''},news=[],nBlob=null,people=[],pays=[],prBlob=null,pyBlob=null,code=null,editId=null,pendingPhoto=null;
 try{code=sessionStorage.getItem('reunionCode')}catch{}
 const isAdm=()=>!!code;
 
@@ -288,17 +309,18 @@ const ask=(msg,txt,confirmOnly)=>new Promise(r=>{$('#dlgMsg').textContent=msg;co
  const done=v=>{$('#dlg').hidden=true;$('#dlgYes').onclick=$('#dlgNo').onclick=null;r(v)};$('#dlgYes').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false);if(txt){t.focus();t.select()}});
 
 /* tabs */
-const VIEWS=['paid','tree','form','proof','list','pay','sum','set','login'];
+const VIEWS=['news','paid','tree','form','proof','list','pay','sum','set','login'];
 const show=v=>{if(!isAdm()&&['list','pay','sum','set'].includes(v))v='login';if(isAdm()&&v==='login')v='list';
  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.v===v);for(const s of VIEWS)$('#v-'+s).hidden=s!==v;
  if(v==='form'&&!editId)fillForm({});if(v==='proof')fillProof();if(v==='set'){$('#sf').info.value=cfg.pay_info||'';$('#sf').fee.value=fee();$('#sf').kids.value=(cfg.kids||[]).join('\n')}
- const h=v==='paid'?'':'#'+(v==='form'?'register':v);if(location.hash!==h)history.replaceState(null,'',location.pathname+h);window.scrollTo({top:0})};
+ const h=v==='news'?'':'#'+(v==='form'?'register':v);if(location.hash!==h)history.replaceState(null,'',location.pathname+h);window.scrollTo({top:0})};
 for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('click',()=>{if(b.dataset.v==='form')editId=null;show(b.dataset.v)});
 const applyAccess=()=>{for(const b of document.querySelectorAll('.tabs .adm'))b.hidden=!isAdm();$('#loginTab').hidden=isAdm();for(const f of document.querySelectorAll('.admf'))f.hidden=!isAdm()};
 
 /* data */
 const load=async()=>{const st=$('#status');
- try{const [c,rows]=await Promise.all([api('/rest/v1/reunion_config?select=fee,kids,pay_info&id=eq.1'),
+ try{api('/rest/v1/reunion_announcements?select=id,title,body,image,created_at&order=created_at.desc').then(n=>{news=n||[];renderNews()}).catch(()=>{});
+  const [c,rows]=await Promise.all([api('/rest/v1/reunion_config?select=fee,kids,pay_info&id=eq.1'),
    isAdm()?rpc('reunion_admin_list',{p_code:code}):api('/rest/v1/reunion_attendees?select=id,name,nick,household,branch,gen,parent,photo,paid,pay_status&order=name')]);
   pays=isAdm()?(await rpc('reunion_admin_payments',{p_code:code})||[]):[];
   if(c&&c[0])cfg={fee:Number(c[0].fee)||0,kids:c[0].kids||[],pay_info:c[0].pay_info||''};people=rows||[];
@@ -312,7 +334,7 @@ const render=()=>{
  $('#tReg').textContent=tot;$('#tPaid').textContent=full;$('#tCol').textContent=peso(col);$('#tBal').textContent=peso(Math.max(0,exp-col));
  const hhs=[...new Set(people.map(p=>p.household).filter(Boolean))].sort();$('#hhList').innerHTML=hhs.map(b=>`<option value="${esc(b)}">`).join('');
  const fb=$('#fBranch'),cur=fb.value;fb.innerHTML='<option value="">All branches</option>'+branchList().map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
- fillBranches();renderPaid();renderTree();if(isAdm()){renderList();renderSum(col,exp);renderPays()}
+ fillBranches();renderPaid();renderTree();renderNews();if(isAdm()){renderList();renderSum(col,exp);renderPays()}
  if($('#v-proof').hidden===false&&!$('#pyf').hh.value)fillProof()};
 
 const nameRow=p=>`<div class="pr" style="padding:8px 0">${avatar(p,'av')}<div class="n">${esc(p.name)}${p.nick?` <i>“${esc(p.nick)}”</i>`:''}</div><div class="m">${esc(p.household||'')}${chk(p)?' · proof sent, being checked':stat(p)==='part'?' · partial, balance '+peso(fee()-paid(p)):''}</div></div>`;
@@ -369,6 +391,21 @@ const renderSum=(col,exp)=>{if(!people.length){$('#sum').innerHTML='<div class="
  ${diets.length?'<p class="note">'+diets.map(p=>esc(p.nick||p.name)+': '+esc(p.diet)).join(' · ')+'</p>':''}</div>
  <div class="card"><h2>Shirt sizes</h2>${Object.keys(shirts).length?'<table><tbody>'+Object.entries(shirts).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v}</td></tr>`).join('')+'</tbody></table>':'<p class="note">No sizes yet.</p>'}</div>
  <div class="card"><h2>Unpaid and partial (${unpaid.length})</h2>${unpaid.length?'<table><tbody>'+unpaid.slice(0,80).map(p=>`<tr><td>${esc(p.name)}<br><span class="note">${esc(p.phone||'')}</span></td><td class="r">${peso(fee()-paid(p))}</td></tr>`).join('')+'</tbody></table>':'<p class="note">Everyone is paid.</p>'}</div>`};
+
+/* updates */
+const renderNews=()=>{const el=$('#news');
+ if(!news.length){el.innerHTML='<div class="empty card">No updates yet.</div>';return}
+ el.innerHTML=news.map(n=>`<article class="card post">${okPhoto(n.image)?`<img src="${esc(photoUrl(n.image))}" alt="${esc(n.title)}" loading="lazy">`:''}
+  <div class="pb"><h2>${esc(n.title)}</h2><div class="when">${esc(new Date(n.created_at).toLocaleDateString('en-PH',{month:'long',day:'numeric',year:'numeric'}))}</div>
+  <p class="txt">${esc(n.body)}</p>${isAdm()?`<div class="row" style="justify-content:flex-start"><button class="btn s d" data-unpost="${esc(n.id)}">Delete update</button></div>`:''}</div></article>`).join('')};
+$('#news').addEventListener('click',async e=>{const b=e.target.closest('[data-unpost]');if(!b)return;if(!await ask('Delete this update for everyone?','',true))return;
+ try{await rpc('reunion_admin_unpost',{p_code:code,p_id:b.dataset.unpost});await load()}catch(err){ask('Could not delete: '+err.message)}});
+$('#nFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;nBlob=await imgPrep(f,$('#nNote'));if(nBlob)preview('#nPv',nBlob)});
+$('#nf').addEventListener('submit',async e=>{e.preventDefault();const t=$('#nf').title.value.trim();if(!t)return ask('Please add a title.');
+ const btn=$('#nSave');btn.disabled=true;btn.textContent='Posting…';
+ try{const img=nBlob?await uploadTo('reunion-photos','uploads',nBlob):'';await rpc('reunion_admin_post',{p_code:code,p_title:t,p_body:$('#nf').body.value.trim(),p_image:img});
+  $('#nf').reset();nBlob=null;$('#nFile').value='';$('#nPv').outerHTML='<div class="big" id="nPv" style="border-radius:12px">+</div>';$('#nNote').textContent='A poster or photo shown with the update.';await load();ask('Update posted.')}
+ catch(err){ask('Could not post: '+err.message)}finally{btn.disabled=false;btn.textContent='Post update'}});
 
 /* payments (committee) */
 const proofUrl=p=>SB+'/storage/v1/object/public/reunion-proofs/'+p.split('/').map(encodeURIComponent).join('/');
@@ -477,7 +514,7 @@ for(const id of['#q','#fBranch','#fPay'])$(id).addEventListener('input',renderLi
 $('#q2').addEventListener('input',renderPaid);
 
 /* committee */
-const logout=()=>{code=null;try{sessionStorage.removeItem('reunionCode')}catch{}applyAccess();load();show('paid')};
+const logout=()=>{code=null;try{sessionStorage.removeItem('reunionCode')}catch{}applyAccess();load();show('news')};
 $('#logout').addEventListener('click',logout);
 $('#lf').addEventListener('submit',async e=>{e.preventDefault();const c=$('#lf').code.value;
  try{await rpc('reunion_admin_list',{p_code:c});code=c;try{sessionStorage.setItem('reunionCode',c)}catch{}$('#lf').reset();applyAccess();await load();show('list')}
@@ -493,7 +530,7 @@ $('#csvBtn').addEventListener('click',async()=>{const cols=['household','name','
 
 /* start */
 applyAccess();
-const fromHash=()=>{const h=location.hash.slice(1);show(h==='register'?'form':VIEWS.includes(h)?h:'paid')};
+const fromHash=()=>{const h=location.hash.slice(1);show(h==='register'?'form':VIEWS.includes(h)?h:'news')};
 window.addEventListener('hashchange',fromHash);
 fromHash();load();
 }
