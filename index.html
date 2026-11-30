@@ -141,6 +141,11 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 .sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-weight:400}.sugg small{width:100%;color:var(--mute);font-size:13px}
 .sugg button{font:600 14px "Nunito Sans",sans-serif;min-height:38px;padding:4px 12px;border-radius:999px;border:1px solid var(--sea);background:light-dark(#eaf4f3,#14303a);color:var(--ink);cursor:pointer;text-align:left}
 .sugg button i{font-style:normal;color:var(--mute);font-weight:400}
+.rc{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}.rc:first-child{border-top:0}
+.rc img{width:72px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.rc .top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.rc .amt{font:800 18px Outfit,sans-serif;white-space:nowrap}
+.rc .warn{color:var(--bad);font-weight:700;font-size:13px}.rc .mf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+.rc .mf input{min-height:40px;font-size:15px}
 [hidden]{display:none!important}
 @media(max-width:700px){.tally{grid-template-columns:repeat(2,minmax(0,1fr))}.sum{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.g{grid-template-columns:minmax(0,1fr)}.pr{grid-template-columns:52px minmax(0,1fr)}.pr .av{grid-row:1/span 3;align-self:start}.pr .acts{grid-column:2;grid-row:auto;justify-content:flex-start}}
@@ -284,7 +289,17 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 </form>
 </section>
 
-<section id="v-pay" hidden><div id="pays"></div></section>
+<section id="v-pay" hidden>
+<div class="seg" role="group" aria-label="Payments view" style="margin-bottom:14px"><button type="button" data-pv="approve" aria-pressed="true" id="pvA">To approve</button><button type="button" data-pv="bank" aria-pressed="false" id="pvB">Bank check</button></div>
+<div id="pays"></div>
+<div id="recon" hidden>
+<div class="sum" id="rcTop"></div>
+<div class="bar" style="margin-top:14px"><select id="rcF"><option value="todo">Not yet matched</option><option value="done">Matched</option><option value="">All deposits</option></select>
+<input id="rcBy" placeholder="Your name (checked by)" maxlength="100"><button class="btn s" id="rcCsv" type="button">Copy (CSV)</button></div>
+<p class="note">Open your BPI statement or app. For each deposit below, find the same amount and reference number, then tap <b>Matched</b>. One deposit can cover several family members.</p>
+<div id="rcList"></div>
+</div>
+</section>
 
 <section id="v-login" hidden>
 <form class="card" id="lf" style="max-width:420px">
@@ -462,7 +477,7 @@ const render=()=>{
  $('#tReg').textContent=tot;$('#tPaid').textContent=full;$('#tCol').textContent=peso(col);$('#tBal').textContent=peso(Math.max(0,exp-col));
  const hhs=[...new Set(people.map(p=>p.household).filter(Boolean))].sort();
  const fb=$('#fBranch'),cur=fb.value;fb.innerHTML='<option value="">All branches</option>'+branchList().map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
- fillBranches();renderPaid();renderTree();renderNews();renderGuides();if(isAdm()){renderList();renderSum(col,exp);renderPays();renderFin(col);renderSpon(col)}
+ fillBranches();renderPaid();renderTree();renderNews();renderGuides();if(isAdm()){renderList();renderSum(col,exp);renderPays();renderRecon();renderFin(col);renderSpon(col)}
  if($('#v-proof').hidden===false&&!$('#pyf').hh.value)fillProof()};
 
 const nameRow=p=>`<div class="pr" style="padding:8px 0">${avatar(p,'av')}<div class="n">${esc(p.name)}${p.nick?` <i>“${esc(p.nick)}”</i>`:''}</div><div class="m">${esc(p.household||'')}${chk(p)?' · proof sent, being checked':stat(p)==='part'?' · partial, balance '+peso(fee()-paid(p)):''}</div></div>`;
@@ -705,6 +720,46 @@ $('#pays').addEventListener('click',async e=>{const a=e.target.closest('[data-ap
  const x=pays.find(y=>y.id===(a||r).dataset[a?'ap':'rj']);if(!x)return;
  if(!await ask(a?`Approve ${peso(x.amount)} from ${x.name}? It will be added to their paid amount.`:`Reject this proof from ${x.name}? Contact them about the problem.`,'',true))return;
  try{await rpc('reunion_admin_decide',{p_code:code,p_payment:x.id,p_approve:!!a});await load()}catch(err){ask('Could not save: '+err.message)}});
+
+/* bank reconciliation */
+let pv='approve',rcOpen=null;
+try{$('#rcBy').value=localStorage.getItem('reunionChecker')||''}catch{}
+$('#rcBy').addEventListener('input',()=>{try{localStorage.setItem('reunionChecker',$('#rcBy').value)}catch{}});
+const setPv=v=>{pv=v;$('#pvA').setAttribute('aria-pressed',v==='approve');$('#pvB').setAttribute('aria-pressed',v==='bank');$('#pays').hidden=v!=='approve';$('#recon').hidden=v!=='bank';if(v==='bank')renderRecon()};
+$('#pvA').addEventListener('click',()=>setPv('approve'));$('#pvB').addEventListener('click',()=>setPv('bank'));
+const deposits=()=>{const g={};for(const x of pays){if(x.status==='rejected')continue;const k=x.proof||x.id;(g[k]=g[k]||{proof:x.proof,ref:x.ref,created_at:x.created_at,rows:[]}).rows.push(x)}
+ const D=Object.values(g).map(d=>({...d,amount:d.rows.reduce((s,r)=>s+Number(r.amount||0),0),done:d.rows.every(r=>r.reconciled),pending:d.rows.some(r=>r.status==='pending'),r0:d.rows.find(r=>r.reconciled)||d.rows[0]}));
+ const refs={};for(const d of D){const k=(d.ref||'').replace(/\s+/g,'').toLowerCase();if(k)(refs[k]=refs[k]||[]).push(d)}for(const d of D){const k=(d.ref||'').replace(/\s+/g,'').toLowerCase();d.dup=k&&refs[k].length>1}
+ return D.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))};
+const renderRecon=()=>{if(pv!=='bank')return;const D=deposits(),f=$('#rcF').value;
+ const sum=a=>a.reduce((s,d)=>s+d.amount,0),done=D.filter(d=>d.done),todo=D.filter(d=>!d.done);
+ $('#rcTop').innerHTML=`<div class="card"><h2>Bank check</h2><table><tbody>
+  <tr><td>Online deposits uploaded</td><td class="r">${D.length} · ${peso(sum(D))}</td></tr>
+  <tr><td>Matched in bank statement</td><td class="r"><b style="color:var(--ok)">${done.length} · ${peso(sum(done))}</b></td></tr>
+  <tr><td>Not yet matched</td><td class="r"><b class="${todo.length?'over':''}">${todo.length} · ${peso(sum(todo))}</b></td></tr>
+  <tr><td>Still waiting for approval</td><td class="r">${D.filter(d=>d.pending).length}</td></tr></tbody></table>
+  ${D.some(d=>d.dup)?'<p class="note over">Some reference numbers were used on more than one upload. Check those carefully.</p>':''}</div>`;
+ const rows=D.filter(d=>f==='todo'?!d.done:f==='done'?d.done:true);
+ $('#rcList').innerHTML='<div class="card">'+(rows.length?rows.map(d=>{const k=esc(d.proof||'');const names=d.rows.map(r=>esc(r.name)).join(', ');
+  return `<div class="rc">${okProof(d.proof)?`<a href="${esc(proofUrl(d.proof))}" target="_blank" rel="noopener"><img src="${esc(proofUrl(d.proof))}" alt="Deposit screenshot"></a>`:'<div></div>'}<div>
+  <div class="top"><b>${names}</b><span class="amt">${peso(d.amount)}</span></div>
+  <div class="note" style="margin:2px 0">Ref: <b>${esc(d.ref||'none given')}</b> · uploaded ${esc(new Date(d.created_at).toLocaleDateString('en-PH',{month:'short',day:'numeric'}))}${d.pending?' · <span class="pill chk">not yet approved</span>':''}</div>
+  ${d.dup?'<div class="warn">Same reference number as another upload</div>':''}
+  ${d.done?`<div><span class="pill ok">Matched</span> <span class="note">${d.r0.bank_date?'in bank '+esc(new Date(d.r0.bank_date+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric'}))+' · ':''}by ${esc(d.r0.reconciled_by)}${d.r0.recon_note?' · '+esc(d.r0.recon_note):''}</span> <button class="btn s" data-rcu="${k}">Undo</button></div>`
+   :rcOpen===d.proof?`<div class="mf"><label>Date in bank<input type="date" id="rcD" value="${esc(new Date(d.created_at).toISOString().slice(0,10))}"></label><label>Note<input id="rcN" placeholder="Optional"></label></div><div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn s p" data-rcs="${k}">Confirm match</button><button class="btn s" data-rcc="1">Cancel</button><button class="btn s d" data-rcm="${k}">Not in bank</button></div>`
+   :`<div class="row" style="justify-content:flex-start;margin-top:6px"><button class="btn s p" data-rco="${k}">Matched</button><button class="btn s d" data-rcm="${k}">Not in bank</button></div>`}
+  </div></div>`}).join(''):'<p class="note">'+(f==='todo'?'Everything is matched. Nice work!':'Nothing here yet.')+'</p>')+'</div>'};
+$('#rcF').addEventListener('input',renderRecon);
+$('#rcList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.rco!=null){rcOpen=b.dataset.rco;renderRecon();return}if(b.dataset.rcc){rcOpen=null;renderRecon();return}
+ const by=$('#rcBy').value.trim();
+ if(b.dataset.rcm!=null){const d=deposits().find(x=>x.proof===b.dataset.rcm);ask(`Not found in the bank? Contact ${d?d.rows.map(r=>r.name).join(', '):'them'} for the correct reference. If the payment never arrived, go to "To approve" › Checked and fix their paid amount in Attendees › Edit.`);return}
+ if(b.dataset.rcs!=null||b.dataset.rcu!=null){const done=b.dataset.rcs!=null;if(done&&!by){$('#rcBy').focus();return ask('Type your name in "Your name (checked by)" first.')}
+  try{await rpc('reunion_admin_reconcile',{p_code:code,p_proof:done?b.dataset.rcs:b.dataset.rcu,p_done:done,p_by:by,p_bank_date:done?($('#rcD').value||null):null,p_note:done?$('#rcN').value.trim():''});rcOpen=null;await load()}
+  catch(err){ask('Could not save: '+err.message)}}});
+$('#rcCsv').addEventListener('click',async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const csv=['Uploaded,Names,Amount,Reference,Approved,Matched in bank,Bank date,Checked by,Note'].concat(deposits().map(d=>[d.created_at.slice(0,10),q(d.rows.map(r=>r.name).join('; ')),d.amount,q(d.ref),d.pending?'No':'Yes',d.done?'Yes':'No',d.r0.bank_date||'',q(d.r0.reconciled_by),q(d.r0.recon_note)].join(','))).join('\n');
+ try{await navigator.clipboard.writeText(csv);ask('Copied. Paste into Excel or Google Sheets.')}catch{ask('Copy the text below and paste it into a spreadsheet.',csv)}});
 
 /* proof uploads (public) */
 const imgPrep=async(file,note)=>{if(!/^image\//.test(file.type)){ask('Please choose a screenshot image (JPG or PNG).');return null}
