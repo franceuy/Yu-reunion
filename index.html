@@ -133,6 +133,7 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 .nd .avs{display:flex;gap:4px}.nd .av{width:44px;height:44px;font-size:16px}
 .nd b{font-size:13px;line-height:1.2}.nd small{font-size:11px;color:var(--mute);line-height:1.2}
 .nd.root{background:var(--sea);color:#fff;border-color:var(--sea);max-width:180px}.nd.root .av{width:72px;height:72px;border:2px solid #fff}.nd.root b{font-size:16px}.nd.root small{color:#d9eeee}
+.nd.wife{background:light-dark(#fff3ee,#3a2620);border:2px solid var(--coral);min-width:140px;max-width:200px}.nd.wife b{font-size:14px}
 .nd.br{border:2px solid var(--sea)}.nd.ghost{border-style:dashed;opacity:.75}
 [hidden]{display:none!important}
 @media(max-width:700px){.tally{grid-template-columns:repeat(2,minmax(0,1fr))}.sum{grid-template-columns:minmax(0,1fr)}}
@@ -464,8 +465,10 @@ const liHtml=(t,cls)=>`<li>${ndHtml(t,cls)}${t.kids.length?'<ul>'+t.kids.map(k=>
 const renderChart=()=>{const brs=branchList(),sel=$('#tvBr'),cur=sel.value;
  sel.innerHTML=`<option value="">All ${brs.length} branches</option>`+brs.map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
  const show=sel.value?[sel.value]:brs;
- const root=`<div class="nd root"><div class="avs"><img class="av" src="/calixto-yu.jpg" alt=""></div><b>Calixto Yu &amp; Tan Kim See</b><small>Parents of the 11 children</small></div>`;
- const loose=[];$('#chart').innerHTML=`<ul><li>${root}<ul>${show.map(br=>{const B=buildBranch(br);loose.push(...B.loose);return liHtml(B.root,'br')}).join('')}</ul></li></ul>`;
+ const root=`<div class="nd root"><div class="avs"><img class="av" src="/calixto-yu.jpg" alt=""></div><b>Calixto Yu</b><small>Patriarch</small></div>`;
+ const wife=(n,sub)=>`<div class="nd wife"><b>${n}</b><small>${sub}</small></div>`;
+ const loose=[];const kids=show.map(br=>{const B=buildBranch(br);loose.push(...B.loose);return liHtml(B.root,'br')}).join('');
+ $('#chart').innerHTML=`<ul><li>${root}<ul><li>${wife('Tan Kim See','Mother of the 11 children')}<ul>${kids}</ul></li><li>${wife('Irene Lao Roa','Children to be added')}</li></ul></li></ul>`;
  $('#chartLoose').hidden=!loose.length;$('#chartLoose').textContent=loose.length?'Not shown yet because their parent or spouse name doesn\'t match anyone registered: '+loose.map(p=>p.name+' ('+(p.gen==='sp'?'married to ':'parent: ')+p.parent+')').join(', ')+'.':'';
  $('#chart').style.zoom=tz};
 const setTv=v=>{tv=v;for(const b of document.querySelectorAll('[data-tv]'))b.setAttribute('aria-pressed',b.dataset.tv===v);
@@ -474,10 +477,10 @@ for(const b of document.querySelectorAll('[data-tv]'))b.addEventListener('click'
 $('#tvBr').addEventListener('input',()=>{tz=1;renderChart();$('#chartWrap').scrollLeft=($('#chartWrap').scrollWidth-$('#chartWrap').clientWidth)/2});
 $('#tvZm').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;const z=+b.dataset.z;
  if(z===0){const w=$('#chartWrap').clientWidth,cw=$('#chart').scrollWidth/tz;tz=Math.max(.3,Math.min(1,(w-4)/cw));$('#chartWrap').scrollLeft=0}else tz=Math.max(.3,Math.min(2,Math.round((tz+z*.15)*100)/100));$('#chart').style.zoom=tz});
-const renderTree=()=>{if(tv==='chart')renderChart();const brs=branchList();
+const renderTree=()=>{if(tv==='chart')renderChart();const brs=branchList();const intro='<div class="card" style="margin-bottom:14px"><b>Calixto Yu</b><p class="note" style="margin:4px 0 0">Wives: Tan Kim See (mother of the 11 children below) and Irene Lao Roa (children to be added).</p></div>';
  if(!brs.length){$('#tree').innerHTML='<div class="empty card">The family tree appears here once people register.</div>';return}
  const item=(p,sp,ghost)=>`<div class="ti${ghost?' ghost':''}">${avatar(p,'av')}<div><div class="n">${esc(p.name)}${sp.map(s=>' &amp; '+esc(s.name)).join('')}</div><div class="m">${esc(GEN[p.gen]||'')}${sp.length?' · with spouse':''}</div></div></div>`;
- $('#tree').innerHTML=brs.map(br=>{const mem=people.filter(p=>p.branch===br),line=mem.filter(p=>p.gen!=='sp'),sp=mem.filter(p=>p.gen==='sp');
+ $('#tree').innerHTML=intro+brs.map(br=>{const mem=people.filter(p=>p.branch===br),line=mem.filter(p=>p.gen!=='sp'),sp=mem.filter(p=>p.gen==='sp');
   const key=p=>[norm(p.name),norm(p.nick)].filter(Boolean),spOf=p=>sp.filter(s=>key(p).includes(norm(s.parent))),kidsOf=p=>line.filter(c=>c!==p&&key(p).includes(norm(c.parent)));
   const used=new Set();
   const node=(p,d)=>{if(used.has(p)||d>6)return'';used.add(p);spOf(p).forEach(s=>used.add(s));const ch=kidsOf(p).sort((a,b)=>(a.gen||'').localeCompare(b.gen||'')||(a.name||'').localeCompare(b.name||''));return `<div class="tn">${item(p,spOf(p))}${ch.map(c=>node(c,d+1)).join('')}</div>`};
