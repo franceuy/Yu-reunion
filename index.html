@@ -147,6 +147,9 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 .rc .warn{color:var(--bad);font-weight:700;font-size:13px}.rc .mf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
 .rc .mf input{min-height:40px;font-size:15px}
 .linkbtn{background:none;border:0;padding:6px 0 0;min-height:32px;color:var(--sea);font:700 14px "Nunito Sans",sans-serif;text-decoration:underline;cursor:pointer;display:block}
+.cropbox{position:relative;width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#111;touch-action:none}
+.cropbox canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+.cring{position:absolute;inset:0;pointer-events:none;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.35);outline:2px solid rgba(255,255,255,.85);outline-offset:-2px}
 [hidden]{display:none!important}
 @media(max-width:700px){.tally{grid-template-columns:repeat(2,minmax(0,1fr))}.sum{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.g{grid-template-columns:minmax(0,1fr)}.pr{grid-template-columns:52px minmax(0,1fr)}.pr .av{grid-row:1/span 3;align-self:start}.pr .acts{grid-column:2;grid-row:auto;justify-content:flex-start}}
@@ -412,6 +415,12 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 </main>
 
 <datalist id="hhList"></datalist><datalist id="parList"></datalist>
+<div class="dlg" id="cropDlg" hidden><div class="card" style="max-width:440px">
+<h2 style="font-size:20px;margin-bottom:4px">Crop your photo</h2><p class="note" style="margin:0 0 10px">Drag to move. Pinch or use the slider to zoom. Keep your face in the middle.</p>
+<div class="cropbox"><canvas id="cropC" width="600" height="600" aria-label="Photo crop area"></canvas><div class="cring"></div></div>
+<div style="display:flex;gap:10px;align-items:center;margin-top:12px"><span aria-hidden="true">−</span><input type="range" id="cropZ" min="1" max="5" step="0.01" value="1" aria-label="Zoom" style="flex:1;min-height:32px;padding:0"><span aria-hidden="true">+</span>
+<button type="button" class="btn s" id="cropRot">Rotate</button></div>
+<div class="row"><button type="button" class="btn" id="cropNo">Cancel</button><button type="button" class="btn p" id="cropOk">Use photo</button></div></div></div>
 <div class="dlg" id="sizeDlg" hidden><div class="card" style="max-width:760px;max-height:92vh;overflow:auto;padding:12px">
 <a href="/size-chart.jpg" target="_blank" rel="noopener"><img src="/size-chart.jpg" alt="T-shirt size chart for kids, women and men, with chest and length in inches" style="display:block;width:100%;height:auto;border-radius:10px" width="1536" height="1024"></a>
 <p class="note">Tap the chart to open it full size. Measure a shirt that fits you well: chest straight across from armpit to armpit, length from the top of the shoulder to the hem.</p>
@@ -449,6 +458,7 @@ const okPhoto=p=>/^uploads\/[A-Za-z0-9_.-]+$/.test(p||'');
 const initials=p=>esc(((p.nick||p.name||'?').trim()[0]||'?').toUpperCase());
 const avatar=(p,c)=>okPhoto(p.photo)?`<img class="${c}" src="${esc(photoUrl(p.photo))}" alt="" loading="lazy">`:`<div class="${c}">${initials(p)}</div>`;
 const norm=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' ');
+const same=(p,n)=>{const t=norm(n);if(!t)return false;if(norm(p.name)===t||norm(p.nick)===t)return true;const a=t.split(' '),b=norm(p.name).split(' ');return a.length>=2&&a.every(w=>b.includes(w))};
 const branchList=()=>[...new Set([...(cfg.kids||[]),...(cfg.kids2||[]),...people.map(p=>p.branch).filter(Boolean)])];
 
 /* dialog */
@@ -497,12 +507,12 @@ const renderPaid=()=>{const q=$('#q2').value.trim().toLowerCase();
 
 let tv='list',tz=1;
 const buildBranch=br=>{const mem=people.filter(p=>p.branch===br),line=mem.filter(p=>p.gen!=='sp'),sp=mem.filter(p=>p.gen==='sp');
- const key=p=>[norm(p.name),norm(p.nick)].filter(Boolean),spOf=p=>sp.filter(s=>key(p).includes(norm(s.parent))),kidsOf=p=>line.filter(c=>c!==p&&key(p).includes(norm(c.parent)));
+ const key=p=>[norm(p.name),norm(p.nick)].filter(Boolean),spOf=p=>sp.filter(s=>same(p,s.parent)),kidsOf=p=>line.filter(c=>c!==p&&same(p,c.parent));
  const used=new Set();
  const node=(p,d)=>{used.add(p);const s=spOf(p);s.forEach(x=>used.add(x));const ch=d>6?[]:kidsOf(p).filter(c=>!used.has(c)).sort((a,b)=>(a.gen||'').localeCompare(b.gen||'')||(a.name||'').localeCompare(b.name||''));
   return{p,s,kids:ch.map(c=>used.has(c)?null:node(c,d+1)).filter(Boolean)}};
  const head=line.find(p=>p.gen==='1'&&norm(p.name)===norm(br))||line.find(p=>p.gen==='1');
- let root;if(head)root=node(head,0);else{const g={name:br,gen:'1',ghost:true};const ch=line.filter(c=>norm(c.parent)===norm(br)||c.gen==='2'&&!line.some(x=>key(x).includes(norm(c.parent))));
+ let root;if(head)root=node(head,0);else{const g={name:br,gen:'1',ghost:true};const ch=line.filter(c=>norm(c.parent)===norm(br)||c.gen==='2'&&!line.some(x=>same(x,c.parent)));
   root={p:g,s:[],kids:[]};for(const c of ch)if(!used.has(c))root.kids.push(node(c,1))}
  const cs=(cfg.sp||{})[br];if(cs&&!root.s.some(x=>norm(x.name)===norm(cs)))root.s.push({name:cs,gen:'sp',ghostSp:true});
  return{root,loose:[...line,...sp].filter(p=>!used.has(p)),count:mem.length}};
@@ -529,11 +539,11 @@ const renderTree=()=>{if(tv==='chart')renderChart();const brs=branchList();const
  if(!brs.length){$('#tree').innerHTML='<div class="empty card">The family tree appears here once people register.</div>';return}
  const item=(p,sp,ghost)=>`<div class="ti${ghost?' ghost':''}">${avatar(p,'av')}<div><div class="n">${esc(p.name)}${sp.map(s=>' &amp; '+esc(s.name)).join('')}</div><div class="m">${esc(GEN[p.gen]||'')}${sp.length?' · with spouse':''}</div></div></div>`;
  $('#tree').innerHTML=intro+brs.map(br=>{const mem=people.filter(p=>p.branch===br),line=mem.filter(p=>p.gen!=='sp'),sp=mem.filter(p=>p.gen==='sp');
-  const key=p=>[norm(p.name),norm(p.nick)].filter(Boolean),spOf=p=>sp.filter(s=>key(p).includes(norm(s.parent))),kidsOf=p=>line.filter(c=>c!==p&&key(p).includes(norm(c.parent)));
+  const key=p=>[norm(p.name),norm(p.nick)].filter(Boolean),spOf=p=>sp.filter(s=>same(p,s.parent)),kidsOf=p=>line.filter(c=>c!==p&&same(p,c.parent));
   const used=new Set();
   const node=(p,d)=>{if(used.has(p)||d>6)return'';used.add(p);spOf(p).forEach(s=>used.add(s));const ch=kidsOf(p).sort((a,b)=>(a.gen||'').localeCompare(b.gen||'')||(a.name||'').localeCompare(b.name||''));return `<div class="tn">${item(p,spOf(p))}${ch.map(c=>node(c,d+1)).join('')}</div>`};
   const head=line.find(p=>p.gen==='1'&&norm(p.name)===norm(br))||line.find(p=>p.gen==='1');let html='';
-  if(head)html=node(head,0);else{const ch=line.filter(c=>norm(c.parent)===norm(br)||c.gen==='2'&&!line.some(x=>key(x).includes(norm(c.parent))));html=`<div class="tn">${item({name:br,gen:'1'},[],true)}${ch.map(c=>node(c,1)).join('')}</div>`}
+  if(head)html=node(head,0);else{const ch=line.filter(c=>norm(c.parent)===norm(br)||c.gen==='2'&&!line.some(x=>same(x,c.parent)));html=`<div class="tn">${item({name:br,gen:'1'},[],true)}${ch.map(c=>node(c,1)).join('')}</div>`}
   const lo=line.filter(p=>!used.has(p)),ls=sp.filter(p=>!used.has(p));
   if(lo.length)html+=`<p class="note" style="margin:10px 0 4px">Parent not matched yet (check the spelling of the parent's name):</p>`+lo.map(p=>`<div class="tn">${item(p,[])}</div>`).join('');
   if(ls.length)html+=`<p class="note" style="margin:10px 0 4px">Spouse not matched yet (their partner hasn't registered, or the name is spelled differently):</p>`+ls.map(p=>`<div class="tn"><div class="ti">${avatar(p,'av')}<div><div class="n">${esc(p.name)}</div><div class="m">Married to ${esc(p.parent)}</div></div></div></div>`).join('');
@@ -850,8 +860,30 @@ const shrinkTo=async(file,max)=>{try{const img=await createImageBitmap(file);con
  return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.85))}catch{return file}};
 const shrink=f=>shrinkTo(f,900);
 $('#phFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;if(!/^image\//.test(f.type))return ask('Please choose a photo (JPG or PNG).');
- $('#phNote').textContent='Preparing photo…';pendingPhoto=await shrink(f);if(pendingPhoto.size>5e6){pendingPhoto=null;$('#phNote').textContent='';return ask('That photo is too big. Please choose a smaller one.')}
- $('#phNote').textContent='Photo ready. It uploads when you submit.';showPhoto({})});
+ $('#phNote').textContent='Opening photo…';const b=await cropPhoto(f);$('#phFile').value='';
+ if(!b){$('#phNote').textContent=pendingPhoto||F.photo.value?'Photo kept as before.':'Required: a clear face photo for the name tag and family tree.';return}
+ pendingPhoto=b;$('#phNote').textContent='Photo ready. It uploads when you submit. Tap “Change photo” to crop again.';showPhoto({})});
+/* photo cropper */
+const cropPhoto=file=>new Promise(async resolve=>{let bmp;try{bmp=await createImageBitmap(file)}catch{ask('Sorry, that photo could not be opened. Please try a JPG or PNG.');return resolve(null)}
+ const dlg=$('#cropDlg'),cv=$('#cropC'),ctx=cv.getContext('2d'),zr=$('#cropZ'),S=cv.width;let rot=0,z=1,x=0,y=0;
+ const dims=()=>rot%180?[bmp.height,bmp.width]:[bmp.width,bmp.height];
+ const base=()=>{const[w,h]=dims();return S/Math.min(w,h)};
+ const clamp=()=>{const[w,h]=dims(),k=base()*z,mx=Math.max(0,(w*k-S)/2),my=Math.max(0,(h*k-S)/2);x=Math.max(-mx,Math.min(mx,x));y=Math.max(-my,Math.min(my,y))};
+ const draw=(c=ctx,size=S)=>{const f=size/S,k=base()*z*f;c.save();c.fillStyle='#fff';c.fillRect(0,0,size,size);c.translate(size/2+x*f,size/2+y*f);c.rotate(rot*Math.PI/180);c.drawImage(bmp,-bmp.width*k/2,-bmp.height*k/2,bmp.width*k,bmp.height*k);c.restore()};
+ zr.value=1;draw();dlg.hidden=false;
+ const pts=new Map();let pinch=0,pz=1;
+ const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX*S/r.width,e.clientY*S/r.height]};
+ const down=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,pos(e));if(pts.size===2){const[a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);pz=z}};
+ const move=e=>{if(!pts.has(e.pointerId))return;const p=pos(e),o=pts.get(e.pointerId);pts.set(e.pointerId,p);
+  if(pts.size===2&&pinch){const[a,b]=[...pts.values()];z=Math.max(1,Math.min(5,pz*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch));zr.value=z}else if(pts.size===1){x+=p[0]-o[0];y+=p[1]-o[1]}clamp();draw()};
+ const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=0};
+ const wheel=e=>{e.preventDefault();z=Math.max(1,Math.min(5,z*(e.deltaY<0?1.08:1/1.08)));zr.value=z;clamp();draw()};
+ const zin=()=>{z=+zr.value;clamp();draw()},rotate=()=>{rot=(rot+90)%360;clamp();draw()};
+ const done=ok=>{dlg.hidden=true;cv.removeEventListener('pointerdown',down);cv.removeEventListener('pointermove',move);cv.removeEventListener('pointerup',up);cv.removeEventListener('pointercancel',up);cv.removeEventListener('wheel',wheel);
+  zr.removeEventListener('input',zin);$('#cropRot').onclick=$('#cropOk').onclick=$('#cropNo').onclick=null;
+  if(!ok)return resolve(null);const out=document.createElement('canvas');out.width=out.height=800;draw(out.getContext('2d'),800);out.toBlob(b=>resolve(b),'image/jpeg',.88)};
+ cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('wheel',wheel,{passive:false});
+ zr.addEventListener('input',zin);$('#cropRot').onclick=rotate;$('#cropOk').onclick=()=>done(true);$('#cropNo').onclick=()=>done(false)});
 $('#phDel').addEventListener('click',()=>{pendingPhoto=null;F.photo.value='';$('#phFile').value='';$('#phNote').textContent='Photo removed. A photo is required.';showPhoto({})});
 $('#cancel').addEventListener('click',()=>{editId=null;show('list')});
 const uploadPhoto=blob=>uploadTo('reunion-photos','uploads',blob);
