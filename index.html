@@ -352,7 +352,8 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 <label>Generation *<select name="gen" required><option value="">Choose…</option><option value="1">Child of Calixto Yu</option><option value="2">Grandchild</option><option value="3">Great-grandchild</option><option value="4">Great-great-grandchild</option><option value="sp">Spouse / in-law</option></select></label>
 <label class="full"><span id="parLbl">Parent's name *</span><input name="parent" required autocomplete="off"><span class="sugg" id="parSug" hidden></span></label>
 <label>Mobile / Messenger *<input name="phone" inputmode="tel" required></label>
-<label>Emergency contact (name &amp; number) *<input name="emerg" required></label>
+<label>Emergency contact name *<input id="emName" required placeholder="e.g. Lester Ong"></label>
+<label>Emergency contact number *<input id="emNum" required inputmode="tel" placeholder="e.g. 0917 537 8371"></label><input type="hidden" name="emerg">
 </div></fieldset>
 <fieldset><legend>Logistics</legend><div class="g">
 <label class="full">Do you live in Dipolog or Dapitan? *<select name="local" required><option value="">Choose…</option><option value="yes">Yes, I live in Dipolog / Dapitan</option><option value="no">No, I'm travelling in for the reunion</option></select></label>
@@ -823,6 +824,7 @@ const genUI=resetPar=>{const g=F.gen.value,br=F.branch.value,lbl=$('#parLbl'),in
 const fillForm=p=>{F.reset();F.photo.value='';fillBranches();for(const el of F.elements)if(el.name&&p[el.name]!=null)el.value=p[el.name];
  $('#save').textContent=editId?'Save changes':'Submit registration';let del=$('#delBtn');
  if(editId&&!del){del=document.createElement('button');del.type='button';del.id='delBtn';del.className='btn d';del.textContent='Delete';$('#cancel').before(del);del.addEventListener('click',remove)}else if(!editId&&del)del.remove();
+ {const em=String(p.emerg||''),m=em.match(/(\+?\d[\d\s-]{6,})/);$('#emNum').value=m?m[1].trim():'';$('#emName').value=(m?em.replace(m[1],''):em).replace(/[\s\-–:,]+$/,'').trim()}
  F.local.value=p.arr===LOC_A?'yes':p.arr?'no':'';localUI();$('#cancel').hidden=!editId;$('#regPayInfo').textContent=payInfo();prBlob=null;$('#prFile').value='';{const pv=$('#prPv');if(pv.tagName==='IMG')pv.outerHTML='<div class="big" id="prPv" style="border-radius:12px">₱</div>'}$('#prNote').textContent='Required: screenshot showing the amount and reference number.';payUI();genUI(false);pendingPhoto=null;$('#phFile').value='';showPhoto(p);hint()};
 const hint=()=>{const a=age(F.bday.value);$('#feeHint').textContent=`${a!=null?'Age on May 6, 2027: '+a+'. ':''}Registration fee: ${peso(fee())}.`};
 F.bday.addEventListener('input',hint);
@@ -846,6 +848,7 @@ $('#phDel').addEventListener('click',()=>{pendingPhoto=null;F.photo.value='';$('
 $('#cancel').addEventListener('click',()=>{editId=null;show('list')});
 const uploadPhoto=blob=>uploadTo('reunion-photos','uploads',blob);
 F.addEventListener('submit',async e=>{e.preventDefault();
+ F.emerg.value=[$('#emName').value.trim(),$('#emNum').value.trim()].filter(Boolean).join(' - ');
  const d={};for(const el of F.elements)if(el.name)d[el.name]=el.value.trim();
  const req=isAdm()?[F.name]:[...F.querySelectorAll('[required]')];
  if(!isAdm()&&['3','4'].includes(F.gen.value)&&d.parent){const pn=norm(d.parent),head=pn===norm(d.branch)||pn==='calixto yu'||people.some(p=>p.gen==='1'&&norm(p.name)===pn)||[...(cfg.kids||[]),...(cfg.kids2||[])].some(k=>norm(k)===pn);
@@ -854,6 +857,7 @@ F.addEventListener('submit',async e=>{e.preventDefault();
   if(m&&m.gen&&m.gen!==want&&!await ask(`"${m.name}" is registered as a ${GEN[m.gen].toLowerCase()}, but a ${GEN[F.gen.value].toLowerCase()}'s parent should be a ${GEN[want].toLowerCase()}. Tap Cancel to fix it, or OK if this is correct.`,'',true))return}
  if(!isAdm()){const c=Object.keys(hhCands());if(d.household&&!c.includes(d.household)){const m=fuzzy(d.household,c,.8)[0];if(m&&await ask(`Did you mean the household "${m.v}"? Tap OK to use that name, or Cancel to keep "${d.household}".`,'',true)){d.household=m.v;F.household.value=m.v}}
   const pc=parentCands();if(d.parent&&F.gen.value!=='1'&&!pc.includes(d.parent)){const m=fuzzy(d.parent,pc,.8)[0];if(m&&await ask(`Did you mean "${m.v}"? Tap OK to use that name, or Cancel to keep "${d.parent}".`,'',true)){d.parent=m.v;F.parent.value=m.v}}}
+ if(!isAdm()&&$('#emNum').value.trim()&&$('#emNum').value.replace(/\D/g,'').length<7)return ask('Please enter a complete phone number for your emergency contact.');
  const missing=req.filter(el=>!el.value.trim()).map(el=>el.closest('label').firstChild.textContent.replace('*','').trim());
  if(!isAdm()&&!pendingPhoto&&!okPhoto(d.photo))missing.unshift('Photo');
  if(!isAdm()&&d.pay_method==='online_now'){if(!(Number(d.pay_amount)>0))missing.push('Amount paid');if(!prBlob)missing.push('Payment screenshot')}
