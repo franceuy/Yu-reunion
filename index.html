@@ -465,7 +465,8 @@ const ROMAN=/^(ii|iii|iv|vi|vii|viii|ix)$/i;
 const capWord=w=>{if(!/[a-z]/i.test(w))return w;const lo=w===w.toLowerCase(),up=w===w.toUpperCase();if(!lo&&!up)return w;
  if(ROMAN.test(w.replace(/[.,]/g,'')))return w.toUpperCase();const l=w.toLowerCase();if(/^(sr|jr)\.?$/.test(l))return l[0].toUpperCase()+l.slice(1);
  return l.replace(/(^|[-'’(])([a-zà-ÿñ])/g,(m,a,c)=>a+c.toUpperCase())};
-const properName=v=>String(v||'').replace(/\s+/g,' ').trim().split(' ').map(capWord).join(' ');
+const SMALL=/^(of|and|the|de|del|dela|della|la|las|los|y|van|von|da|di|du|ng|sa|ni|at|&)$/;
+const properName=v=>String(v||'').replace(/\s+/g,' ').trim().split(' ').map((w,i)=>i>0&&SMALL.test(w.toLowerCase())&&w===w.toLowerCase()?w:i>0&&SMALL.test(w.toLowerCase())&&w===w.toUpperCase()?w.toLowerCase():capWord(w)).join(' ');
 const same=(p,n)=>{const t=norm(n);if(!t)return false;if(norm(p.name)===t||norm(p.nick)===t)return true;const a=t.split(' '),b=norm(p.name).split(' ');return a.length>=2&&a.every(w=>b.includes(w))};
 const branchList=()=>[...new Set([...(cfg.kids||[]),...(cfg.kids2||[]),...people.map(p=>p.branch).filter(Boolean)])];
 
