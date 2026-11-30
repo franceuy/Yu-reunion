@@ -275,7 +275,7 @@ const paid=p=>Number(p.paid)||0;
 const stat=p=>{const x=paid(p);return x>=fee()&&fee()>0?'ok':x>0?'part':'no'};
 const LBL={ok:'Paid',part:'Partial',no:'Unpaid'};
 const chk=p=>p.pay_status==='pending'&&stat(p)!=='ok';
-const payInfo=()=>`Registration fee: ${peso(fee())} per person (6 meals and loot bag).`+(cfg.pay_info?'\nWhere to pay:\n'+cfg.pay_info:'');
+const payInfo=()=>`Registration fee: ${peso(fee())} per person.`+(cfg.pay_info?'\nWhere to pay:\n'+cfg.pay_info:'');
 const okPhoto=p=>/^uploads\/[A-Za-z0-9_.-]+$/.test(p||'');
 const initials=p=>esc(((p.nick||p.name||'?').trim()[0]||'?').toUpperCase());
 const avatar=(p,c)=>okPhoto(p.photo)?`<img class="${c}" src="${esc(photoUrl(p.photo))}" alt="" loading="lazy">`:`<div class="${c}">${initials(p)}</div>`;
@@ -321,7 +321,7 @@ const renderPaid=()=>{const q=$('#q2').value.trim().toLowerCase();
  $('#hPaid').textContent=`Paid (${P.length})`;$('#hUn').textContent=`Not yet paid (${U.length})`;
  $('#lPaid').innerHTML=P.length?P.map(nameRow).join(''):'<p class="note">No one yet.</p>';
  $('#lUn').innerHTML=U.length?U.map(nameRow).join(''):'<p class="note">'+(people.length?'Everyone here has paid.':'No registrations yet.')+'</p>';
- $('#payNote').textContent=`Registration fee: ${peso(fee())} per person, covering 6 meals and the loot bag. Paid online? Tap “Upload payment proof”. Paying cash? The committee will update your status.`};
+ $('#payNote').textContent=`Registration fee: ${peso(fee())} per person. Paid online? Tap “Upload payment proof”. Paying cash? The committee will update your status.`};
 
 const renderTree=()=>{const brs=branchList();
  if(!brs.length){$('#tree').innerHTML='<div class="empty card">The family tree appears here once people register.</div>';return}
