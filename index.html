@@ -384,11 +384,11 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 <label>Food restrictions / allergies *<input name="diet" required placeholder="Write None if none"></label>
 <label>Joining pickleball? *<select name="pb" required><option value="">Choose…</option><option value="yes">Yes</option><option value="no">No</option></select></label>
 </div></fieldset>
-<fieldset><legend>Bringing a yaya, helper or driver?</legend>
+<fieldset><legend>Bringing a yaya, driver, guard or other companion?</legend>
 <p class="note" style="margin-top:0">Only <b>one person per household</b> needs to fill this in, so they are not counted twice. Leave at 0 if none.</p>
 <div class="g g3">
 <label>Yaya / nanny<input name="yaya" type="number" min="0" max="10" step="1" inputmode="numeric" value="0"></label>
-<label>Helper<input name="helper" type="number" min="0" max="10" step="1" inputmode="numeric" value="0"></label>
+<label>Helper / guard / other<input name="helper" type="number" min="0" max="10" step="1" inputmode="numeric" value="0"></label>
 <label>Driver<input name="driver" type="number" min="0" max="10" step="1" inputmode="numeric" value="0"></label>
 </div></fieldset>
 <fieldset id="payFs"><legend>Payment</legend>
@@ -622,7 +622,7 @@ const renderSum=(col,exp)=>{if(!people.length){$('#sum').innerHTML='<div class="
  <div class="card"><h2>For the committees</h2><table><tbody>
  ${(()=>{const hh={};for(const p of people){const k=p.household||p.id;const h=hh[k]=hh[k]||{yaya:0,helper:0,driver:0};for(const t of ['yaya','helper','driver'])h[t]=Math.max(h[t],+p[t]||0)}
   const T={yaya:0,helper:0,driver:0},list=[];for(const [k,h] of Object.entries(hh)){for(const t in T)T[t]+=h[t];const n=h.yaya+h.helper+h.driver;if(n)list.push(esc(k)+': '+[h.yaya&&h.yaya+' yaya',h.helper&&h.helper+' helper',h.driver&&h.driver+' driver'].filter(Boolean).join(', '))}
-  window._staff=list;return `<tr><td>Yaya / helpers / drivers</td><td class="r">${T.yaya} / ${T.helper} / ${T.driver}</td></tr>`})()}
+  window._staff=list;return `<tr><td>Companions: yaya / helper, guard &amp; other / driver</td><td class="r">${T.yaya} / ${T.helper} / ${T.driver}</td></tr>`})()}
  <tr><td>Pickleball players (Harrison)</td><td class="r">${pb.length}</td></tr><tr><td>Need a room</td><td class="r">${room.length}</td></tr>
  <tr><td>Food restrictions (Vanny)</td><td class="r">${diets.length}</td></tr><tr><td>Photos uploaded</td><td class="r">${people.filter(p=>okPhoto(p.photo)).length} of ${people.length}</td></tr></tbody></table>
  ${(window._staff||[]).length?'<p class="note"><b>Staff:</b> '+window._staff.join(' · ')+'</p>':''}
