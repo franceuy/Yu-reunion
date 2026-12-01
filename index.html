@@ -156,6 +156,7 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 .trow{margin-bottom:12px}.trh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.trh b{font:700 17px Outfit,sans-serif}
 .trow .ph .big{width:72px;height:72px;font-size:24px}
 #modeBox .seg button{font-size:14px;padding:0 12px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 [hidden]{display:none!important}
 @media(max-width:700px){.tally{grid-template-columns:repeat(2,minmax(0,1fr))}.sum{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.g{grid-template-columns:minmax(0,1fr)}.pr{grid-template-columns:52px minmax(0,1fr)}.pr .av{grid-row:1/span 3;align-self:start}.pr .acts{grid-column:2;grid-row:auto;justify-content:flex-start}}
@@ -383,6 +384,13 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 <label>Food restrictions / allergies *<input name="diet" required placeholder="Write None if none"></label>
 <label>Joining pickleball? *<select name="pb" required><option value="">Choose…</option><option value="yes">Yes</option><option value="no">No</option></select></label>
 </div></fieldset>
+<fieldset><legend>Bringing a yaya, helper or driver?</legend>
+<p class="note" style="margin-top:0">Only <b>one person per household</b> needs to fill this in, so they are not counted twice. Leave at 0 if none.</p>
+<div class="g g3">
+<label>Yaya / nanny<input name="yaya" type="number" min="0" max="10" step="1" inputmode="numeric" value="0"></label>
+<label>Helper<input name="helper" type="number" min="0" max="10" step="1" inputmode="numeric" value="0"></label>
+<label>Driver<input name="driver" type="number" min="0" max="10" step="1" inputmode="numeric" value="0"></label>
+</div></fieldset>
 <fieldset id="payFs"><legend>Payment</legend>
 <p class="note" id="regPayInfo" style="white-space:pre-line;margin-top:0"></p>
 <img class="qr" src="/bpi-qr.jpg" alt="BPI InstaPay QR code, account name Calixto Yu" width="260" height="273">
@@ -594,7 +602,7 @@ const renderList=()=>{const T=everyone.filter(p=>p.attending===false);setTimeout
  $('#list').innerHTML=Object.keys(groups).sort().map(k=>{const g=groups[k].sort((a,b)=>(a.name||'').localeCompare(b.name||''));const bal=g.reduce((s,p)=>s+Math.max(0,fee()-paid(p)),0);
   return `<div class="hh"><h3>${esc(k)}<small>${g.length} ${g.length===1?'person':'people'} · ${bal?'balance '+peso(bal):'all paid'}</small></h3>`+
   g.map(p=>{const s=stat(p),a=age(p.bday);return `<div class="pr">${avatar(p,'av')}<div class="n">${esc(p.name)}${p.nick?` <i>“${esc(p.nick)}”</i>`:''}<span class="pill ${s}">${LBL[s]}</span>${chk(p)?'<span class="pill chk">Proof to check</span>':''}</div>
-  <div class="m">${[GEN[p.gen]&&esc(GEN[p.gen]),p.branch&&'Branch: '+esc(p.branch),a!=null&&'Age '+a,'Paid '+peso(paid(p)),p.phone&&esc(p.phone)].filter(Boolean).join(' · ')}</div>
+  <div class="m">${[GEN[p.gen]&&esc(GEN[p.gen]),p.branch&&'Branch: '+esc(p.branch),a!=null&&'Age '+a,'Paid '+peso(paid(p)),p.phone&&esc(p.phone),(+p.yaya||+p.helper||+p.driver)&&('Bringing '+[+p.yaya&&p.yaya+' yaya',+p.helper&&p.helper+' helper',+p.driver&&p.driver+' driver'].filter(Boolean).join(', '))].filter(Boolean).join(' · ')}</div>
   <div class="acts">${s!=='ok'?`<button class="btn s" data-pay="${esc(p.id)}">Mark paid</button>`:''}<button class="btn s" data-ed="${esc(p.id)}">Edit</button></div></div>`}).join('')+'</div>'}).join('')};
 
 const bars=(obj,max)=>Object.entries(obj).sort((a,b)=>b[1].n-a[1].n).map(([k,v])=>`<div class="br"><span>${esc(k)}</span><div class="track"><i style="width:${(v.paid/max*100).toFixed(1)}%"></i><i style="width:${((v.n-v.paid)/max*100).toFixed(1)}%"></i></div><b>${v.paid}/${v.n}</b></div>`).join('');
@@ -612,8 +620,12 @@ const renderSum=(col,exp)=>{if(!people.length){$('#sum').innerHTML='<div class="
  <div class="card"><h2>By family branch</h2>${bars(br,mx(br))}</div>
  <div class="card"><h2>By age group</h2>${bars(ag,mx(ag))}</div>
  <div class="card"><h2>For the committees</h2><table><tbody>
+ ${(()=>{const hh={};for(const p of people){const k=p.household||p.id;const h=hh[k]=hh[k]||{yaya:0,helper:0,driver:0};for(const t of ['yaya','helper','driver'])h[t]=Math.max(h[t],+p[t]||0)}
+  const T={yaya:0,helper:0,driver:0},list=[];for(const [k,h] of Object.entries(hh)){for(const t in T)T[t]+=h[t];const n=h.yaya+h.helper+h.driver;if(n)list.push(esc(k)+': '+[h.yaya&&h.yaya+' yaya',h.helper&&h.helper+' helper',h.driver&&h.driver+' driver'].filter(Boolean).join(', '))}
+  window._staff=list;return `<tr><td>Yaya / helpers / drivers</td><td class="r">${T.yaya} / ${T.helper} / ${T.driver}</td></tr>`})()}
  <tr><td>Pickleball players (Harrison)</td><td class="r">${pb.length}</td></tr><tr><td>Need a room</td><td class="r">${room.length}</td></tr>
  <tr><td>Food restrictions (Vanny)</td><td class="r">${diets.length}</td></tr><tr><td>Photos uploaded</td><td class="r">${people.filter(p=>okPhoto(p.photo)).length} of ${people.length}</td></tr></tbody></table>
+ ${(window._staff||[]).length?'<p class="note"><b>Staff:</b> '+window._staff.join(' · ')+'</p>':''}
  ${diets.length?'<p class="note">'+diets.map(p=>esc(p.nick||p.name)+': '+esc(p.diet)).join(' · ')+'</p>':''}</div>
  <div class="card"><h2>Shirt sizes</h2>${Object.keys(shirts).length?'<table><tbody>'+Object.entries(shirts).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v}</td></tr>`).join('')+'</tbody></table>':'<p class="note">No sizes yet.</p>'}</div>
  <div class="card"><h2>Unpaid and partial (${unpaid.length})</h2>${unpaid.length?'<table><tbody>'+unpaid.slice(0,80).map(p=>`<tr><td>${esc(p.name)}<br><span class="note">${esc(p.phone||'')}</span></td><td class="r">${peso(fee()-paid(p))}</td></tr>`).join('')+'</tbody></table>':'<p class="note">Everyone is paid.</p>'}</div>`};
@@ -1023,7 +1035,7 @@ $('#sf').addEventListener('submit',async e=>{e.preventDefault();const kids=$('#s
  try{await rpc('reunion_admin_config',{p_code:code,p_fee:Number($('#sf').fee.value)||0,p_kids:kids,p_info:$('#sf').info.value.trim(),p_spouses:sps,p_kids2:$('#sf').kids2.value.split('\n').map(x=>x.trim()).filter(Boolean)});await load();ask('Settings saved.')}catch(err){ask('Could not save: '+err.message)}});
 $('#pf').addEventListener('submit',async e=>{e.preventDefault();const np=$('#pf').np.value;
  try{await rpc('reunion_admin_set_code',{p_code:code,p_new:np});code=np;try{sessionStorage.setItem('reunionCode',np)}catch{}$('#pf').reset();ask('Passcode changed. Share the new one with the committee.')}catch(err){ask('Could not change: '+err.message)}});
-$('#csvBtn').addEventListener('click',async()=>{const cols=['household','name','nick','gen','branch','parent','bday','phone','emerg','arr','dep','stay','shirt','diet','pb','paid_date','rec_by','notes'];
+$('#csvBtn').addEventListener('click',async()=>{const cols=['household','name','nick','gen','branch','parent','bday','phone','emerg','arr','dep','stay','shirt','diet','pb','yaya','helper','driver','paid_date','rec_by','notes'];
  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  const csv=[[...cols,'age','fee','paid','balance','status'].join(',')].concat(people.map(p=>[...cols.map(c=>q(c==='gen'?GEN[p.gen]:p[c])),age(p.bday)??'',fee(),paid(p),fee()-paid(p),LBL[stat(p)]].join(','))).join('\n');
  try{await navigator.clipboard.writeText(csv);ask('Copied. Paste into Excel or Google Sheets.')}catch{ask('Copy the text below and paste it into a spreadsheet.',csv)}});
