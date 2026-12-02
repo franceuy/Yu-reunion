@@ -538,7 +538,7 @@ const renderPaid=()=>{const q=$('#q2').value.trim().toLowerCase();
  $('#hPaid').textContent=`Paid (${P.length})`;$('#hUn').textContent=`Not yet paid (${U.length})`;
  const byFam=(list,showBal)=>{const g={};for(const p of list){const k=p.household||'No household set';(g[k]=g[k]||[]).push(p)}
   return Object.keys(g).sort((a,b)=>a.localeCompare(b)).map(k=>{const m=g[k],bal=m.reduce((s,p)=>s+Math.max(0,fee()-paid(p)),0);
-   const rk=p=>{if(p.gen!=='sp')return +p.gen||9;const pt=everyone.find(x=>x.gen!=='sp'&&same(x,p.parent));return (pt?+pt.gen||9:9)+.5};m.sort((a,b)=>rk(a)-rk(b)||(a.name||'').localeCompare(b.name||''));
+   const rk=p=>{if(p.gen!=='sp')return +p.gen||9;const pt=everyone.find(x=>x.gen!=='sp'&&same(x,p.parent));return (pt?+pt.gen||9:9)+.5};m.sort(byAge);
    return `<div class="fam"><div class="fh"><b>${esc(k)}</b><span>${m.length} ${m.length===1?'person':'people'}${showBal&&bal?' · balance '+peso(bal):''}</span></div>${m.map(nameRow).join('')}</div>`}).join('')};
  $('#lPaid').innerHTML=P.length?byFam(P,false):'<p class="note">No one yet.</p>';
  $('#lUn').innerHTML=U.length?byFam(U,true):'<p class="note">'+(people.length?'Everyone here has paid.':'No registrations yet.')+'</p>';
@@ -599,7 +599,7 @@ const renderList=()=>{const T=everyone.filter(p=>p.attending===false);setTimeout
  if(!people.length){$('#list').innerHTML='<div class="empty card"><h3>No one registered yet</h3><p>Share the registration link with the family.</p></div>';return}
  if(!rows.length){$('#list').innerHTML='<div class="empty">No attendees match this search.</div>';return}
  const groups={};for(const p of rows){const k=p.household||'No household set';(groups[k]=groups[k]||[]).push(p)}
- $('#list').innerHTML=Object.keys(groups).sort().map(k=>{const g=groups[k].sort((a,b)=>(a.name||'').localeCompare(b.name||''));const bal=g.reduce((s,p)=>s+Math.max(0,fee()-paid(p)),0);
+ $('#list').innerHTML=Object.keys(groups).sort().map(k=>{const g=groups[k].sort(byAge);const bal=g.reduce((s,p)=>s+Math.max(0,fee()-paid(p)),0);
   return `<div class="hh"><h3>${esc(k)}<small>${g.length} ${g.length===1?'person':'people'} · ${bal?'balance '+peso(bal):'all paid'}</small></h3>`+
   g.map(p=>{const s=stat(p),a=age(p.bday);return `<div class="pr">${avatar(p,'av')}<div class="n">${esc(p.name)}${p.nick?` <i>“${esc(p.nick)}”</i>`:''}<span class="pill ${s}">${LBL[s]}</span>${chk(p)?'<span class="pill chk">Proof to check</span>':''}</div>
   <div class="m">${[GEN[p.gen]&&esc(GEN[p.gen]),p.branch&&'Branch: '+esc(p.branch),a!=null&&'Age '+a,'Paid '+peso(paid(p)),p.phone&&esc(p.phone),(+p.yaya||+p.helper||+p.driver)&&('Bringing '+[+p.yaya&&p.yaya+' yaya',+p.helper&&p.helper+' helper',+p.driver&&p.driver+' driver'].filter(Boolean).join(', '))].filter(Boolean).join(' · ')}</div>
