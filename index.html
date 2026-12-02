@@ -355,6 +355,16 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 <div id="trows"></div>
 <div class="row" style="justify-content:space-between;margin-bottom:14px"><button type="button" class="btn" id="tAdd">+ Add another person</button><button type="button" class="btn p" id="tSave">Add to family tree</button></div>
 </div>
+<div class="card" id="convBox" style="margin-bottom:14px;background:light-dark(#fff7ee,#2e231c);border-color:light-dark(#f2d2b3,#5a4030)">
+<b style="font:700 17px Outfit,sans-serif">Already in the family tree as “not attending”?</b>
+<p class="note" style="margin:4px 0 8px">Now coming to the reunion? Find your name so you don't have to start over.</p>
+<label style="font-weight:400"><input id="convQ" placeholder="Type your name" autocomplete="off"><span class="sugg" id="convSug" hidden></span></label>
+</div>
+<div class="card" id="convOn" hidden style="margin-bottom:14px;background:light-dark(#eef5f4,#17323a)">
+<b id="convName" style="font:700 17px Outfit,sans-serif"></b>
+<p class="note" style="margin:4px 0 8px">Your name, branch, generation, parent and photo are already filled in. Please complete the rest of the form below, then submit.</p>
+<button type="button" class="btn s" id="convCancel">Not me, start a new registration</button>
+</div>
 <form class="card" id="f" autocomplete="off" novalidate>
 <fieldset><legend>Photo</legend>
 <div class="ph"><div class="big" id="pv"></div><div>
@@ -504,7 +514,7 @@ const ask=(msg,txt,confirmOnly)=>new Promise(r=>{$('#dlgMsg').textContent=msg;co
 const VIEWS=['news','guide','spon','sponf','exp','expf','paid','tree','form','proof','list','pay','sum','set','login'];
 const show=v=>{if(!isAdm()&&['list','pay','sum','set','exp','expf','spon','sponf'].includes(v))v='login';if(isAdm()&&v==='login')v='list';
  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.v===v);for(const s of VIEWS)$('#v-'+s).hidden=s!==v;
- if(v==='form'&&!editId)fillForm({});if(v==='form'){$('#modeBox').hidden=!!editId;if(editId)setRm('att')}if(v==='proof')fillProof();if(v==='set'){$('#sf').kids2.value=(cfg.kids2||[]).join('\n');$('#sf').sps.value=Object.entries(cfg.sp||{}).map(([k,v])=>k+' = '+v).join('\n');$('#sf').info.value=cfg.pay_info||'';$('#sf').fee.value=fee();$('#sf').kids.value=(cfg.kids||[]).join('\n')}
+ if(v==='form'&&!editId&&!convId)fillForm({});if(v==='form'){$('#modeBox').hidden=!!editId;if(editId)setRm('att');convUI()}if(v==='proof')fillProof();if(v==='set'){$('#sf').kids2.value=(cfg.kids2||[]).join('\n');$('#sf').sps.value=Object.entries(cfg.sp||{}).map(([k,v])=>k+' = '+v).join('\n');$('#sf').info.value=cfg.pay_info||'';$('#sf').fee.value=fee();$('#sf').kids.value=(cfg.kids||[]).join('\n')}
  const h=v==='news'?'':'#'+(v==='form'?'register':v);if(location.hash!==h)history.replaceState(null,'',location.pathname+h);window.scrollTo({top:0})};
 for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('click',()=>{if(b.dataset.v==='form')editId=null;show(b.dataset.v)});
 const applyAccess=()=>{for(const b of document.querySelectorAll('.tabs .adm'))b.hidden=!isAdm();$('#loginTab').hidden=isAdm();for(const f of document.querySelectorAll('.admf'))f.hidden=!isAdm()};
@@ -528,7 +538,7 @@ const render=()=>{
  $('#tReg').textContent=tot;$('#tPaid').textContent=full;$('#tCol').textContent=peso(col);$('#tBal').textContent=peso(Math.max(0,exp-col));
  const hhs=[...new Set(people.map(p=>p.household).filter(Boolean))].sort();
  const fb=$('#fBranch'),cur=fb.value;fb.innerHTML='<option value="">All branches</option>'+branchList().map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
- fillBranches();renderPaid();renderTree();renderNews();renderGuides();if(isAdm()){renderList();renderSum(col,exp);renderPays();renderRecon();renderFin(col);renderSpon(col)}
+ fillBranches();renderPaid();renderTree();renderNews();renderGuides();try{convUI()}catch{}if(isAdm()){renderList();renderSum(col,exp);renderPays();renderRecon();renderFin(col);renderSpon(col)}
  if($('#v-proof').hidden===false&&!$('#pyf').hh.value)fillProof()};
 
 const nameRow=p=>`<div class="pr" style="padding:8px 0">${avatar(p,'av')}<div class="n">${esc(p.name)}${p.nick?` <i>“${esc(p.nick)}”</i>`:''}</div><div class="m">${chk(p)?'Proof sent, being checked':stat(p)==='part'?'Partial, balance '+peso(fee()-paid(p)):esc(GEN[p.gen]||'')}</div></div>`;
@@ -913,7 +923,18 @@ $('#phFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
  pendingPhoto=b;$('#phNote').textContent='Photo ready. It uploads when you submit. Tap “Change photo” to crop again.';showPhoto({})});
 /* family tree only */
 let rmode='att';
-const setRm=m=>{rmode=m;for(const b of document.querySelectorAll('[data-rm]'))b.setAttribute('aria-pressed',b.dataset.rm===m);
+let convId=null;
+const convCands=()=>everyone.filter(p=>p.attending===false&&!p.deceased);
+const convUI=()=>{const on=!!convId&&!editId;$('#convOn').hidden=!on;$('#convBox').hidden=on||!!editId||rmode==='tree'||!convCands().length;
+ if(on){const p=everyone.find(x=>x.id===convId);$('#convName').textContent='Completing the registration of '+(p?p.name:'')}};
+$('#convQ').addEventListener('input',()=>{const q=$('#convQ').value.trim(),c=convCands(),names=c.map(p=>p.name);
+ const items=q?fuzzy(q,names,.55).slice(0,6).map(o=>{const p=c.find(x=>x.name===o.v);return{v:o.v,id:p.id,n:0,br:p.branch}}):[];
+ const box=$('#convSug');if(!items.length){box.hidden=!q;box.innerHTML=q?'<small>No match in the family tree. Just fill in the form below.</small>':'';return}
+ box.innerHTML='<small>Tap your name:</small>'+items.map(o=>`<button type="button" data-cid="${esc(o.id)}">${esc(o.v)} <i>· ${esc(o.br)}</i></button>`).join('');box.hidden=false});
+$('#convSug').addEventListener('click',e=>{const b=e.target.closest('[data-cid]');if(!b)return;const p=everyone.find(x=>x.id===b.dataset.cid);if(!p)return;
+ convId=p.id;fillForm({name:p.name,nick:p.nick,branch:p.branch,gen:p.gen,parent:p.parent,photo:p.photo});$('#convQ').value='';$('#convSug').hidden=true;convUI();$('#convOn').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#convCancel').addEventListener('click',()=>{convId=null;fillForm({});convUI()});
+const setRm=m=>{rmode=m;setTimeout(convUI,0);for(const b of document.querySelectorAll('[data-rm]'))b.setAttribute('aria-pressed',b.dataset.rm===m);
  $('#f').hidden=m==='tree';$('#tf').hidden=m!=='tree';
  $('#modeNote').textContent=m==='tree'?'For relatives who are not attending, or who have passed away. No fee and no contact details needed. You can add several people at once.':'For everyone coming to the reunion. '+peso(fee())+' per person.';
  if(m==='tree'&&!trows.length)addTrow()};
@@ -1006,8 +1027,9 @@ F.addEventListener('submit',async e=>{e.preventDefault();
   if(!isAdm()&&d.pay_method==='online_now'){btn.textContent='Uploading proof…';d.pay_proof=await uploadTo('reunion-proofs','proofs',prBlob)}
   btn.textContent='Saving…';
   if(isAdm()){d.id=editId||'';d.paid=Number(d.paid)||0;await rpc('reunion_admin_save',{p_code:code,p:d})}
+  else if(convId)await rpc('reunion_convert',{p_id:convId,p:d});
   else await rpc('reunion_register',{p:d});
-  const was=editId;editId=null;prBlob=null;await load();
+  const was=editId;editId=null;prBlob=null;const wasConv=convId;convId=null;await load();convUI();
   if(!was&&await ask(`${d.name} is registered! Register another member of the same household?`,'',true)){show('form');F.household.value=d.household;F.branch.value=d.branch;genUI(false);F.name.focus()}
   else show(was?'list':'paid')}
  catch(err){ask('Could not save: '+err.message.replace(/^Missing field: (\w+)/,'please fill in $1')+'.')}
