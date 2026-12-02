@@ -778,21 +778,29 @@ $('#nf').addEventListener('submit',async e=>{e.preventDefault();const t=$('#nf')
 /* payments (committee) */
 const proofUrl=p=>SB+'/storage/v1/object/public/reunion-proofs/'+p.split('/').map(encodeURIComponent).join('/');
 const okProof=p=>/^proofs\/[A-Za-z0-9_.-]+$/.test(p||'');
+const groupPays=list=>{const g={};for(const x of list){const k=(x.proof||x.id)+'|'+x.status;(g[k]=g[k]||{k,proof:x.proof,ref:x.ref,status:x.status,created_at:x.created_at,rows:[]}).rows.push(x)}
+ return Object.values(g).map(d=>({...d,amount:d.rows.reduce((s,r)=>s+Number(r.amount||0),0)})).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))};
+let payGroups={};
 const renderPays=()=>{const pend=pays.filter(x=>x.status==='pending'),done=pays.filter(x=>x.status!=='pending');
- $('#payTab').textContent=pend.length?`Payments (${pend.length})`:'Payments';
- const card=(x,act)=>`<div class="card" style="margin-bottom:12px"><div class="payc">${okProof(x.proof)?`<a href="${esc(proofUrl(x.proof))}" target="_blank" rel="noopener"><img src="${esc(proofUrl(x.proof))}" alt="Payment screenshot"></a>`:'<div></div>'}
-  <div><h3 style="font-size:18px">${esc(x.name)}</h3><p class="note" style="margin:2px 0 8px">${esc(x.household||'')}</p>
-  <table><tbody><tr><td>Amount</td><td class="r"><b>${peso(x.amount)}</b></td></tr><tr><td>Reference</td><td class="r">${esc(x.ref||'—')}</td></tr>
-  <tr><td>Sent</td><td class="r">${esc(new Date(x.created_at).toLocaleString('en-PH',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</td></tr>
-  ${act?'':`<tr><td>Status</td><td class="r"><span class="pill ${x.status==='approved'?'ok':'no'}">${x.status==='approved'?'Approved':'Rejected'}</span></td></tr>`}</tbody></table>
-  ${act?`<div class="row" style="justify-content:flex-start"><button class="btn s p" data-ap="${esc(x.id)}">Approve</button><button class="btn s d" data-rj="${esc(x.id)}">Reject</button></div>`:''}
-  ${okProof(x.proof)?'<p class="note">Tap the screenshot to view it full size.</p>':''}</div></div></div>`;
- $('#pays').innerHTML=`<h2 style="font-size:20px;margin-bottom:12px">To check (${pend.length})</h2>`+(pend.length?pend.map(x=>card(x,true)).join(''):'<p class="note">No proofs waiting. Cash payments: use “Mark paid” in Attendees.</p>')+
-  (done.length?`<h2 style="font-size:20px;margin:24px 0 12px">Checked</h2>`+done.slice(0,50).map(x=>card(x,false)).join(''):'')};
-$('#pays').addEventListener('click',async e=>{const a=e.target.closest('[data-ap]'),r=e.target.closest('[data-rj]');if(!a&&!r)return;
- const x=pays.find(y=>y.id===(a||r).dataset[a?'ap':'rj']);if(!x)return;
- if(!await ask(a?`Approve ${peso(x.amount)} from ${x.name}? It will be added to their paid amount.`:`Reject this proof from ${x.name}? Contact them about the problem.`,'',true))return;
- try{await rpc('reunion_admin_decide',{p_code:code,p_payment:x.id,p_approve:!!a});await load()}catch(err){ask('Could not save: '+err.message)}});
+ const gp=groupPays(pend),gd=groupPays(done);payGroups={};for(const d of [...gp,...gd])payGroups[d.k]=d;
+ $('#payTab').textContent=gp.length?`Payments (${gp.length})`:'Payments';
+ const card=(d,act)=>{const n=d.rows.length,hh=[...new Set(d.rows.map(r=>r.household).filter(Boolean))];
+  return `<div class="card" style="margin-bottom:12px"><div class="payc">${okProof(d.proof)?`<a href="${esc(proofUrl(d.proof))}" target="_blank" rel="noopener"><img src="${esc(proofUrl(d.proof))}" alt="Payment screenshot"></a>`:'<div></div>'}
+  <div><h3 style="font-size:18px">${n>1?`One deposit for ${n} people`:esc(d.rows[0].name)}</h3><p class="note" style="margin:2px 0 8px">${esc(hh.join(', '))}</p>
+  ${n>1?`<table style="margin-bottom:6px"><tbody>${d.rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="r">${peso(r.amount)}</td></tr>`).join('')}</tbody></table>`:''}
+  <table><tbody><tr><td><b>${n>1?'Total deposit':'Amount'}</b></td><td class="r"><b>${peso(d.amount)}</b></td></tr><tr><td>Reference</td><td class="r">${esc(d.ref||'—')}</td></tr>
+  <tr><td>Sent</td><td class="r">${esc(new Date(d.created_at).toLocaleString('en-PH',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</td></tr>
+  ${act?'':`<tr><td>Status</td><td class="r"><span class="pill ${d.status==='approved'?'ok':'no'}">${d.status==='approved'?'Approved':'Rejected'}</span></td></tr>`}</tbody></table>
+  ${act?`<div class="row" style="justify-content:flex-start"><button class="btn s p" data-apg="${esc(d.k)}">${n>1?`Approve all ${n}`:'Approve'}</button><button class="btn s d" data-rjg="${esc(d.k)}">${n>1?'Reject all':'Reject'}</button></div>`:''}
+  ${okProof(d.proof)?'<p class="note">Tap the screenshot to view it full size.</p>':''}</div></div></div>`};
+ const tot=gp.reduce((s,d)=>s+d.amount,0);
+ $('#pays').innerHTML=`<h2 style="font-size:20px;margin-bottom:4px">To check (${gp.length} ${gp.length===1?'deposit':'deposits'})</h2>${gp.length?`<p class="note" style="margin:0 0 12px">${pend.length} people · ${peso(tot)} in total</p>`:''}`+(gp.length?gp.map(d=>card(d,true)).join(''):'<p class="note">No proofs waiting. Cash payments: use “Mark paid” in Attendees.</p>')+
+  (gd.length?`<h2 style="font-size:20px;margin:24px 0 12px">Checked</h2>`+gd.slice(0,40).map(d=>card(d,false)).join(''):'')};
+$('#pays').addEventListener('click',async e=>{const a=e.target.closest('[data-apg]'),r=e.target.closest('[data-rjg]');if(!a&&!r)return;
+ const d=payGroups[(a||r).dataset[a?'apg':'rjg']];if(!d)return;const names=d.rows.map(x=>x.name).join(', ');
+ if(!await ask(a?`Approve ${peso(d.amount)} for ${names}? Each person's share will be added to their paid amount.`:`Reject this proof for ${names}? Contact them about the problem.`,'',true))return;
+ const btn=a||r;btn.disabled=true;
+ try{for(const x of d.rows)await rpc('reunion_admin_decide',{p_code:code,p_payment:x.id,p_approve:!!a});await load()}catch(err){ask('Could not save: '+err.message);await load()}});
 
 /* bank reconciliation */
 let pv='approve',rcOpen=null;
