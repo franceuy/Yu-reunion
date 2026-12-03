@@ -535,11 +535,11 @@ const load=async()=>{const st=$('#status');
  try{api('/rest/v1/reunion_guides?select=id,title,body,image,sort&order=sort,created_at').then(g=>{guides=g||[];renderGuides()}).catch(()=>{});
   rpc('reunion_public_sponsors',{}).then(x=>{pubSpon=x||[];renderSponPub()}).catch(()=>{});
   api('/rest/v1/reunion_announcements?select=id,title,body,image,created_at&order=created_at.desc').then(n=>{news=n||[];renderNews()}).catch(()=>{});
-  const [c,rows]=await Promise.all([api('/rest/v1/reunion_config?select=fee,kids,kids2,pay_info,kid_spouses,elder_photos&id=eq.1'),
+  const [c,rows]=await Promise.all([api('/rest/v1/reunion_config?select=fee,kids,kids2,pay_info,kid_spouses,elder_photos,elder_info&id=eq.1'),
    isAdm()?rpc('reunion_admin_list',{p_code:code}):api('/rest/v1/reunion_attendees?select=id,name,nick,household,branch,gen,parent,photo,paid,pay_status,attending,deceased,birth_year,death_year&order=name')]);
   pays=isAdm()?(await rpc('reunion_admin_payments',{p_code:code})||[]):[];
   fin=isAdm()?(await rpc('reunion_admin_finance',{p_code:code})||fin):fin;
-  if(c&&c[0])cfg={fee:Number(c[0].fee)||0,kids:c[0].kids||[],kids2:c[0].kids2||[],pay_info:c[0].pay_info||'',sp:(c[0].kid_spouses&&typeof c[0].kid_spouses==='object')?c[0].kid_spouses:{},eph:(c[0].elder_photos&&typeof c[0].elder_photos==='object')?c[0].elder_photos:{}};everyone=rows||[];people=everyone.filter(p=>p.attending!==false);
+  if(c&&c[0])cfg={fee:Number(c[0].fee)||0,kids:c[0].kids||[],kids2:c[0].kids2||[],pay_info:c[0].pay_info||'',sp:(c[0].kid_spouses&&typeof c[0].kid_spouses==='object')?c[0].kid_spouses:{},eph:(c[0].elder_photos&&typeof c[0].elder_photos==='object')?c[0].elder_photos:{},ei:(c[0].elder_info&&typeof c[0].elder_info==='object')?c[0].elder_info:{}};everyone=rows||[];people=everyone.filter(p=>p.attending!==false);
   st.textContent=isAdm()?'Committee view. Updates every 30 seconds.':'Updates every 30 seconds.';render()}
  catch(e){if(isAdm()&&/passcode/i.test(e.message)){logout();ask('Your committee passcode has changed. Please log in again.');return}st.textContent="Can't reach the list right now. Check your connection."}};
 setInterval(()=>{if(!document.hidden&&$('#v-form').hidden)load()},30000);
@@ -577,10 +577,11 @@ const buildBranch=br=>{const mem=everyone.filter(p=>p.branch===br),line=mem.filt
   const gs=sp.filter(x=>same(g,x.parent));gs.forEach(x=>used.add(x));root={p:g,s:gs,kids:[]};for(const c of ch.sort(byAge))if(!used.has(c))root.kids.push(node(c,1))}
  const cs=(cfg.sp||{})[br];if(cs&&!root.s.some(x=>norm(x.name)===norm(cs)))root.s.push({name:cs,gen:'sp',ghostSp:true,photo:(cfg.eph||{})[cs]||''});
  return{root,loose:[...line,...sp].filter(p=>!used.has(p)),count:mem.length}};
+const eInfo=n=>{const i=(cfg.ei||{})[n];if(!i)return'';const f=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?new Date(d+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}):esc(d||'');return (i.born?' · Born '+f(i.born):'')+(i.died?' · Died '+f(i.died):'')};
 const byAge=(a,b)=>{const x=+a.birth_year||9999,y=+b.birth_year||9999;return x-y||(a.name||'').localeCompare(b.name||'')};
 const yrs=p=>p.birth_year||p.death_year?` (${p.birth_year||'?'}–${p.deceased?(p.death_year||'?'):''})`:'';
 const tag=p=>p.deceased?' · In loving memory'+yrs(p):p.attending===false?' · not attending':'';
-const ndHtml=(t,cls)=>{const p=t.p,all=[p,...t.s];return `<div class="nd ${cls||''}${p.ghost?' ghost':''}"><div class="avs">${all.map(x=>avatar(x,'av')).join('')}</div><b>${all.map(x=>esc(x.name)).join(' &amp; ')}</b><small>${esc(GEN[p.gen]||'')}${tag(p)}${t.s.filter(x=>x.deceased).map(x=>' · '+esc((x.name||'').split(' ')[0])+': in loving memory'+yrs(x)).join('')}</small></div>`};
+const ndHtml=(t,cls)=>{const p=t.p,all=[p,...t.s];return `<div class="nd ${cls||''}${p.ghost?' ghost':''}"><div class="avs">${all.map(x=>avatar(x,'av')).join('')}</div><b>${all.map(x=>esc(x.name)).join(' &amp; ')}</b><small>${esc(GEN[p.gen]||'')}${tag(p)}${p.ghost?eInfo(p.name)+t.s.filter(x=>x.ghostSp).map(x=>eInfo(x.name).replace(' · ',' · '+esc(x.name.split(' ')[0])+': ')).join(''):''}${t.s.filter(x=>x.deceased).map(x=>' · '+esc((x.name||'').split(' ')[0])+': in loving memory'+yrs(x)).join('')}</small></div>`};
 const liHtml=(t,cls)=>`<li>${ndHtml(t,cls)}${t.kids.length?'<ul>'+t.kids.map(k=>liHtml(k)).join('')+'</ul>':''}</li>`;
 const renderChart=()=>{const brs=branchList(),sel=$('#tvBr'),cur=sel.value;
  sel.innerHTML=`<option value="">All ${brs.length} branches</option>`+brs.map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
@@ -601,7 +602,7 @@ $('#tvZm').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(
  if(z===0){const c=$('#chart');c.style.zoom=1;const w=$('#chartWrap').clientWidth,cw=Math.max(c.scrollWidth,c.getBoundingClientRect().width,$("#chartWrap").scrollWidth);tz=Math.max(.1,Math.min(1,(w-6)/cw));$('#chartWrap').scrollLeft=0}else tz=Math.max(.1,Math.min(2,Math.round((tz+z*.15)*100)/100));$('#chart').style.zoom=tz});
 const renderTree=()=>{if(tv==='chart')renderChart();const brs=branchList();const intro='<div class="card" style="margin-bottom:14px"><b>Calixto Yu</b><p class="note" style="margin:4px 0 0">Wives: Tan Kim See ('+(cfg.kids||[]).length+' children) and Irene Lao Roa ('+(cfg.kids2||[]).length+' children). Each branch below shows its mother.</p></div>';
  if(!brs.length){$('#tree').innerHTML='<div class="empty card">The family tree appears here once people register.</div>';return}
- const item=(p,sp,ghost)=>`<div class="ti${ghost?' ghost':''}">${[p,...sp].map(x=>avatar(x,'av')).join('')}<div><div class="n">${esc(p.name)}${sp.map(s=>' &amp; '+esc(s.name)).join('')}</div><div class="m">${esc(GEN[p.gen]||'')}${tag(p)}${sp.length?' · with spouse':''}${sp.filter(x=>x.deceased).map(x=>' · '+esc((x.name||'').split(' ')[0])+': in loving memory'+yrs(x)).join('')}</div></div></div>`;
+ const item=(p,sp,ghost)=>`<div class="ti${ghost?' ghost':''}">${[p,...sp].map(x=>avatar(x,'av')).join('')}<div><div class="n">${esc(p.name)}${sp.map(s=>' &amp; '+esc(s.name)).join('')}</div><div class="m">${esc(GEN[p.gen]||'')}${tag(p)}${ghost?eInfo(p.name)+sp.filter(x=>!x.gen).map(x=>eInfo(x.name).replace(' · ',' · '+esc(x.name.split(' ')[0])+': ')).join(''):''}${sp.length?' · with spouse':''}${sp.filter(x=>x.deceased).map(x=>' · '+esc((x.name||'').split(' ')[0])+': in loving memory'+yrs(x)).join('')}</div></div></div>`;
  $('#tree').innerHTML=intro+brs.map(br=>{const mem=everyone.filter(p=>p.branch===br),line=mem.filter(p=>p.gen!=='sp'),sp=mem.filter(p=>p.gen==='sp');
   const key=p=>[norm(p.name),norm(p.nick)].filter(Boolean),spOf=p=>sp.filter(s=>same(p,s.parent)),kidsOf=p=>line.filter(c=>c!==p&&same(p,c.parent));
   const used=new Set();
