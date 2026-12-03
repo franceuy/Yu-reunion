@@ -720,14 +720,17 @@ $('#expCsv').addEventListener('click',async()=>{const q=v=>'"'+String(v??'').rep
 /* sponsors (committee) */
 const fmtD=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}):'';
 const renderSponPub=()=>{const el=$('#sponPub');if(!el)return;const S=pubSpon||[],tot=S.reduce((s,x)=>s+Number(x.amount||0),0);
- const how=`<div class="card"><h2>Want to sponsor?</h2><p>Any amount helps: meals, prizes, transport, the loot bags or the program. Deposit to the reunion account below, then message the committee with your name and a screenshot so we can thank you here.</p>${cfg.pay_info?`<p style="white-space:pre-line;font-weight:600">${esc(cfg.pay_info)}</p>`:''}<p class="note">In-kind sponsors (food, prizes, venue or transport) are very welcome too. Just let the committee know.</p></div>`;
- if(!S.length){el.innerHTML=`<div class="card" style="text-align:center"><h2>Thank you to our sponsors</h2><p>Family members and friends who support the reunion will be thanked here.</p></div>`+how;return}
- el.innerHTML=`<div class="card" style="text-align:center"><h2 style="margin-bottom:4px">Thank you to our sponsors!</h2>
-  <p style="margin:0">Your generosity makes the Calixto Yu reunion possible. Maraming salamat po!</p>
+ const how=`<div class="card"><h2>Be part of the story</h2><p>Every gift, big or small, helps bring the family to one table: a shared meal, a prize a child will remember, a ride for a Lolo or Lola who can't travel alone. To give, deposit to the reunion account below, then message the committee with your name and a screenshot so we can thank you here.</p>${cfg.pay_info?`<p style="white-space:pre-line;font-weight:600">${esc(cfg.pay_info)}</p>`:''}<p class="note">Gifts of food, prizes, transport or anything the reunion needs are just as welcome. Just let the committee know.</p></div>`;
+ if(!S.length){el.innerHTML=`<div class="card" style="text-align:center"><h2>Thank you to our sponsors</h2><p>Everyone who helps bring the Calixto Yu family together will be honored here, with our deepest gratitude.</p></div>`+how;return}
+ el.innerHTML=`<div class="card" style="text-align:center"><h2 style="margin-bottom:8px">With grateful hearts</h2>
+  <p style="margin:0 auto;max-width:520px">Lolo Calixto Yu started a family that now reaches five generations. In May 2027, we gather at one table again, and some of us will meet for the very first time.</p>
+  <p style="margin:10px auto 0;max-width:520px">To everyone below: your generosity is the reason that table is set. Your gift honors those who came before us and the children who will carry the family forward.</p>
+  <p style="margin:10px 0 0;font-weight:700">Maraming salamat po. 多谢.</p>
+  <p class="note" style="margin:4px 0 0">With love, the Calixto Yu Reunion Committee</p>
   <div style="display:flex;justify-content:center;gap:32px;flex-wrap:wrap;margin-top:14px"><div><div style="font-size:28px;font-weight:800">${S.length}</div><div class="note">Sponsors</div></div>${tot?`<div><div style="font-size:28px;font-weight:800;color:var(--ok)">${peso(tot)}</div><div class="note">Sponsorships received</div></div>`:''}</div></div>
   <div class="card">${S.map(x=>`<div class="ex"><div class="d">${esc(x.name)}</div><div class="a">${Number(x.amount)?peso(x.amount):x.amount===null?'<span class="note">Sponsor</span>':'In-kind'}</div>
   ${x.in_kind||x.message?`<div class="m" style="grid-column:1/-1">${x.in_kind?esc(x.in_kind):''}${x.in_kind&&x.message?' · ':''}${x.message?'<i>'+esc(x.message)+'</i>':''}</div>`:''}</div>`).join('')}
-  ${S.some(x=>x.amount===null)?'<p class="note">Some sponsors asked to keep their amount private.</p>':''}</div>`+how};
+  ${S.some(x=>x.amount===null)?'<p class="note">Some sponsors chose to give quietly. We are just as grateful.</p>':''}</div>`+how};
 const renderSpon=col=>{const S=fin.sponsors||[],C=S.filter(x=>Number(x.amount)>0),cash=C.reduce((s,x)=>s+Number(x.amount||0),0),kind=S.filter(x=>x.in_kind);
  const ok=C.filter(x=>x.reconciled),todo=C.filter(x=>!x.reconciled),sm=a=>peso(a.reduce((s,x)=>s+Number(x.amount||0),0)),f=$('#srF').value;
  const refs={};for(const x of C){const k=(x.ref||'').replace(/\s+/g,'').toLowerCase();if(k)refs[k]=(refs[k]||0)+1}
