@@ -637,8 +637,11 @@ const renderSum=(col,exp)=>{if(!people.length){$('#sum').innerHTML='<div class="
  const diets=people.filter(p=>p.diet&&!/^(none|n\/?a|no|wala)$/i.test(p.diet.trim())),pb=people.filter(p=>p.pb==='yes'),room=people.filter(p=>/need/i.test(p.stay||''));
  const unpaid=people.filter(p=>stat(p)!=='ok').sort((a,b)=>paid(a)-paid(b));
  $('#sum').innerHTML=`<div class="card"><h2>Money</h2><table><tbody>
- <tr><td>Expected (${people.length} × ${peso(fee())})</td><td class="r">${peso(exp)}</td></tr><tr><td>Collected</td><td class="r">${peso(col)}</td></tr>
- <tr><td><b>Still to collect</b></td><td class="r"><b>${peso(Math.max(0,exp-col))}</b></td></tr><tr><td>Collection rate</td><td class="r">${exp?Math.round(col/exp*100):0}%</td></tr></tbody></table></div>
+ <tr><td>Expected (${people.length} × ${peso(fee())})</td><td class="r">${peso(exp)}</td></tr><tr><td>Collected from registrations</td><td class="r">${peso(col)}</td></tr>
+ <tr><td><b>Still to collect</b></td><td class="r"><b>${peso(Math.max(0,exp-col))}</b></td></tr><tr><td>Collection rate</td><td class="r">${exp?Math.round(col/exp*100):0}%</td></tr>
+ ${(()=>{const S=fin.sponsors||[],C=S.filter(x=>Number(x.amount)>0),sc=C.reduce((t,x)=>t+Number(x.amount),0),ok=C.filter(x=>x.reconciled).reduce((t,x)=>t+Number(x.amount),0),ik=S.filter(x=>x.in_kind).length;
+  return `<tr><td>Sponsors (${C.length} cash${ik?', '+ik+' in-kind':''})</td><td class="r">${peso(sc)}</td></tr>${sc?`<tr><td class="note">of which matched in BPI</td><td class="r note">${peso(ok)}</td></tr>`:''}
+  <tr><td><b>Total funds collected</b></td><td class="r"><b style="color:var(--ok)">${peso(col+sc)}</b></td></tr>`})()}</tbody></table></div>
  <div class="card"><h2>By generation</h2>${bars(gn,mx(gn))}<p class="note">Dark bar = paid, light = not yet.</p></div>
  <div class="card"><h2>By family branch</h2>${bars(br,mx(br))}</div>
  <div class="card"><h2>By age group</h2>${bars(ag,mx(ag))}</div>
