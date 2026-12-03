@@ -185,7 +185,7 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 <button role="tab" data-v="form" aria-selected="false">+ Register</button>
 <button role="tab" data-v="list" aria-selected="false" class="adm">Attendees</button>
 <button role="tab" data-v="pay" aria-selected="false" class="adm" id="payTab">Payments</button>
-<button role="tab" data-v="spon" aria-selected="false" class="adm">Sponsors</button>
+<button role="tab" data-v="spon" aria-selected="false">Sponsors</button>
 <button role="tab" data-v="exp" aria-selected="false" class="adm">Expenses</button>
 <button role="tab" data-v="sum" aria-selected="false" class="adm">Summary</button>
 <button role="tab" data-v="set" aria-selected="false" class="adm">Settings</button>
@@ -247,9 +247,15 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 </section>
 
 <section id="v-spon" hidden>
+<div id="sponPub"></div>
+<div class="admf" style="margin-top:22px">
+<h2 style="margin:0 0 10px">Committee: sponsor records</h2>
 <div class="sum" id="sponTop"></div>
-<div class="row" style="justify-content:flex-start;margin:14px 0"><button class="btn p" id="addSpon" type="button">+ Add sponsor</button><button class="btn s" id="sponCsv" type="button">Copy sponsors (CSV)</button></div>
+<div class="bar" style="margin:14px 0"><button class="btn p" id="addSpon" type="button">+ Add sponsor</button><select id="srF"><option value="">All sponsors</option><option value="todo">Not yet matched in bank</option><option value="done">Matched in bank</option></select>
+<input id="srBy" placeholder="Your name (checked by)" maxlength="100"><button class="btn s" id="sponCsv" type="button">Copy (CSV)</button></div>
+<p class="note">Sponsor money goes to the same BPI account as registrations. Cash handed to a committee member should be deposited there too. Open the BPI statement, find each amount, then tap <b>Matched</b>. A cash sponsor shows on the public thank-you list only after it is matched.</p>
 <div id="sponList"></div>
+</div>
 </section>
 
 <section id="v-sponf" hidden>
@@ -258,7 +264,12 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 <label class="full">Sponsor name *<input name="name" maxlength="200" placeholder="Person, family or business"></label>
 <label>Cash amount (₱)<input name="amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0 if in-kind only"></label>
 <label>Date received *<input name="given_on" type="date"></label>
+<label>How it was given<select name="method"><option value="bank">Bank deposit / transfer to BPI</option><option value="cash">Cash (to be deposited to BPI)</option></select></label>
+<label>Reference no.<input name="ref" maxlength="100" placeholder="From the deposit slip or transfer"></label>
 <label class="full">In-kind donation<input name="in_kind" maxlength="300" placeholder="e.g. 2 lechon, raffle prizes, van for transport"></label>
+<label class="full">Dedication on the thank-you list<input name="message" maxlength="300" placeholder="Optional, e.g. In memory of Lolo Isaias and Lola Francisca"></label>
+<label class="ck full"><input type="checkbox" name="show_public" checked> Show on the public thank-you list</label>
+<label class="ck full"><input type="checkbox" name="show_amount" checked> Show the amount publicly (untick if the sponsor prefers it private)</label>
 <label>Received by<input name="received_by"></label>
 <label>Notes<input name="notes"></label>
 </div>
@@ -475,7 +486,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const peso=n=>'₱'+Math.round(n||0).toLocaleString('en-PH');
 const GEN={'1':'Child of Calixto Yu','2':'Grandchild','3':'Great-grandchild','4':'Great-great-grandchild','5':'Great-great-great-grandchild','sp':'Spouse / in-law'};
-let everyone=[],trows=[],guides=[],gBlob=null,fin={committees:[],expenses:[],sponsors:[]},sBlob=null,sponEdit=null,eBlob=null,expEdit=null,cfg={fee:6000,kids:[],pay_info:''},news=[],nBlob=null,people=[],pays=[],prBlob=null,pyBlob=null,code=null,editId=null,pendingPhoto=null;
+let everyone=[],trows=[],guides=[],gBlob=null,fin={committees:[],expenses:[],sponsors:[]},pubSpon=[],srOpen=null,sBlob=null,sponEdit=null,eBlob=null,expEdit=null,cfg={fee:6000,kids:[],pay_info:''},news=[],nBlob=null,people=[],pays=[],prBlob=null,pyBlob=null,code=null,editId=null,pendingPhoto=null;
 try{code=sessionStorage.getItem('reunionCode')}catch{}
 const isAdm=()=>!!code;
 
@@ -512,7 +523,7 @@ const ask=(msg,txt,confirmOnly)=>new Promise(r=>{$('#dlgMsg').textContent=msg;co
 
 /* tabs */
 const VIEWS=['news','guide','spon','sponf','exp','expf','paid','tree','form','proof','list','pay','sum','set','login'];
-const show=v=>{if(!isAdm()&&['list','pay','sum','set','exp','expf','spon','sponf'].includes(v))v='login';if(isAdm()&&v==='login')v='list';
+const show=v=>{if(!isAdm()&&['list','pay','sum','set','exp','expf','sponf'].includes(v))v='login';if(isAdm()&&v==='login')v='list';
  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.v===v);for(const s of VIEWS)$('#v-'+s).hidden=s!==v;
  if(v==='form'&&!editId&&!convId)fillForm({});if(v==='form'){$('#modeBox').hidden=!!editId;if(editId)setRm('att');convUI()}if(v==='proof')fillProof();if(v==='set'){$('#sf').kids2.value=(cfg.kids2||[]).join('\n');$('#sf').sps.value=Object.entries(cfg.sp||{}).map(([k,v])=>k+' = '+v).join('\n');$('#sf').info.value=cfg.pay_info||'';$('#sf').fee.value=fee();$('#sf').kids.value=(cfg.kids||[]).join('\n')}
  const h=v==='news'?'':'#'+(v==='form'?'register':v);if(location.hash!==h)history.replaceState(null,'',location.pathname+h);window.scrollTo({top:0})};
@@ -522,6 +533,7 @@ const applyAccess=()=>{for(const b of document.querySelectorAll('.tabs .adm'))b.
 /* data */
 const load=async()=>{const st=$('#status');
  try{api('/rest/v1/reunion_guides?select=id,title,body,image,sort&order=sort,created_at').then(g=>{guides=g||[];renderGuides()}).catch(()=>{});
+  rpc('reunion_public_sponsors',{}).then(x=>{pubSpon=x||[];renderSponPub()}).catch(()=>{});
   api('/rest/v1/reunion_announcements?select=id,title,body,image,created_at&order=created_at.desc').then(n=>{news=n||[];renderNews()}).catch(()=>{});
   const [c,rows]=await Promise.all([api('/rest/v1/reunion_config?select=fee,kids,kids2,pay_info,kid_spouses,elder_photos&id=eq.1'),
    isAdm()?rpc('reunion_admin_list',{p_code:code}):api('/rest/v1/reunion_attendees?select=id,name,nick,household,branch,gen,parent,photo,paid,pay_status,attending,deceased,birth_year,death_year&order=name')]);
@@ -538,7 +550,7 @@ const render=()=>{
  $('#tReg').textContent=tot;$('#tPaid').textContent=full;$('#tCol').textContent=peso(col);$('#tBal').textContent=peso(Math.max(0,exp-col));
  const hhs=[...new Set(people.map(p=>p.household).filter(Boolean))].sort();
  const fb=$('#fBranch'),cur=fb.value;fb.innerHTML='<option value="">All branches</option>'+branchList().map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
- fillBranches();renderPaid();renderTree();renderNews();renderGuides();try{convUI()}catch{}if(isAdm()){renderList();renderSum(col,exp);renderPays();renderRecon();renderFin(col);renderSpon(col)}
+ fillBranches();renderPaid();renderTree();renderNews();renderGuides();renderSponPub();try{convUI()}catch{}if(isAdm()){renderList();renderSum(col,exp);renderPays();renderRecon();renderFin(col);renderSpon(col)}
  if($('#v-proof').hidden===false&&!$('#pyf').hh.value)fillProof()};
 
 const nameRow=p=>`<div class="pr" style="padding:8px 0">${avatar(p,'av')}<div class="n">${esc(p.name)}${p.nick?` <i>“${esc(p.nick)}”</i>`:''}</div><div class="m">${chk(p)?'Proof sent, being checked':stat(p)==='part'?'Partial, balance '+peso(fee()-paid(p)):esc(GEN[p.gen]||'')}</div></div>`;
@@ -702,28 +714,62 @@ $('#expCsv').addEventListener('click',async()=>{const q=v=>'"'+String(v??'').rep
  try{await navigator.clipboard.writeText(csv);ask('Copied. Paste into Excel or Google Sheets.')}catch{ask('Copy the text below and paste it into a spreadsheet.',csv)}});
 
 /* sponsors (committee) */
-const renderSpon=col=>{const S=fin.sponsors||[],cash=S.reduce((s,x)=>s+Number(x.amount||0),0),kind=S.filter(x=>x.in_kind);
+const fmtD=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}):'';
+const renderSponPub=()=>{const el=$('#sponPub');if(!el)return;const S=pubSpon||[],tot=S.reduce((s,x)=>s+Number(x.amount||0),0);
+ const how=`<div class="card"><h2>Want to sponsor?</h2><p>Any amount helps: meals, prizes, transport, the loot bags or the program. Deposit to the reunion account below, then message the committee with your name and a screenshot so we can thank you here.</p>${cfg.pay_info?`<p style="white-space:pre-line;font-weight:600">${esc(cfg.pay_info)}</p>`:''}<p class="note">In-kind sponsors (food, prizes, venue or transport) are very welcome too. Just let the committee know.</p></div>`;
+ if(!S.length){el.innerHTML=`<div class="card" style="text-align:center"><h2>Thank you to our sponsors</h2><p>Family members and friends who support the reunion will be thanked here.</p></div>`+how;return}
+ el.innerHTML=`<div class="card" style="text-align:center"><h2 style="margin-bottom:4px">Thank you to our sponsors!</h2>
+  <p style="margin:0">Your generosity makes the Calixto Yu reunion possible. Maraming salamat po!</p>
+  <div style="display:flex;justify-content:center;gap:32px;flex-wrap:wrap;margin-top:14px"><div><div style="font-size:28px;font-weight:800">${S.length}</div><div class="note">Sponsors</div></div>${tot?`<div><div style="font-size:28px;font-weight:800;color:var(--ok)">${peso(tot)}</div><div class="note">Sponsorships received</div></div>`:''}</div></div>
+  <div class="card">${S.map(x=>`<div class="ex"><div class="d">${esc(x.name)}</div><div class="a">${Number(x.amount)?peso(x.amount):x.amount===null?'<span class="note">Sponsor</span>':'In-kind'}</div>
+  ${x.in_kind||x.message?`<div class="m" style="grid-column:1/-1">${x.in_kind?esc(x.in_kind):''}${x.in_kind&&x.message?' · ':''}${x.message?'<i>'+esc(x.message)+'</i>':''}</div>`:''}</div>`).join('')}
+  ${S.some(x=>x.amount===null)?'<p class="note">Some sponsors asked to keep their amount private.</p>':''}</div>`+how};
+const renderSpon=col=>{const S=fin.sponsors||[],C=S.filter(x=>Number(x.amount)>0),cash=C.reduce((s,x)=>s+Number(x.amount||0),0),kind=S.filter(x=>x.in_kind);
+ const ok=C.filter(x=>x.reconciled),todo=C.filter(x=>!x.reconciled),sm=a=>peso(a.reduce((s,x)=>s+Number(x.amount||0),0)),f=$('#srF').value;
+ const refs={};for(const x of C){const k=(x.ref||'').replace(/\s+/g,'').toLowerCase();if(k)refs[k]=(refs[k]||0)+1}
+ const pr=new Set(pays.map(x=>(x.ref||'').replace(/\s+/g,'').toLowerCase()).filter(Boolean));
  $('#sponTop').innerHTML=`<div class="card"><h2>Sponsorships</h2><table><tbody><tr><td>Sponsors</td><td class="r">${S.length}</td></tr>
-  <tr><td>Cash received</td><td class="r"><b>${peso(cash)}</b></td></tr><tr><td>In-kind donations</td><td class="r">${kind.length}</td></tr></tbody></table></div>
-  <div class="card"><h2>Total funds</h2><table><tbody><tr><td>Registrations</td><td class="r">${peso(col)}</td></tr><tr><td>Sponsors (cash)</td><td class="r">${peso(cash)}</td></tr>
-  <tr><td><b>Total collected</b></td><td class="r"><b>${peso(col+cash)}</b></td></tr></tbody></table><p class="note">Sponsor cash is added to the funds in the Expenses tab.</p></div>`;
- $('#sponList').innerHTML='<div class="card">'+(S.length?S.map(x=>`<div class="ex"><div class="d">${esc(x.name)}</div><div class="a">${Number(x.amount)?peso(x.amount):'In-kind'}</div>
-  <div class="m">${esc(new Date(x.given_on+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}))}${x.in_kind?' · '+esc(x.in_kind):''}${x.received_by?' · received by '+esc(x.received_by):''}${x.notes?' · '+esc(x.notes):''}</div>
-  <div style="display:flex;gap:6px;justify-content:flex-end">${okProof(x.proof)?`<a class="btn s" href="${esc(proofUrl(x.proof))}" target="_blank" rel="noopener">Proof</a>`:''}<button class="btn s" data-xs="${esc(x.id)}">Edit</button></div></div>`).join(''):'<p class="note">No sponsors recorded yet.</p>')+'</div>'};
+  <tr><td>Cash pledged / received</td><td class="r"><b>${peso(cash)}</b></td></tr><tr><td>In-kind donations</td><td class="r">${kind.length}</td></tr>
+  <tr><td>On public list</td><td class="r">${S.filter(x=>x.show_public&&(!Number(x.amount)||x.reconciled)).length}</td></tr></tbody></table></div>
+  <div class="card"><h2>Bank check</h2><table><tbody><tr><td>Matched in BPI</td><td class="r"><b style="color:var(--ok)">${ok.length} · ${sm(ok)}</b></td></tr>
+  <tr><td>Not yet matched</td><td class="r"><b class="${todo.length?'over':''}">${todo.length} · ${sm(todo)}</b></td></tr>
+  <tr><td>Registrations + matched sponsors</td><td class="r">${peso(col+ok.reduce((s,x)=>s+Number(x.amount),0))}</td></tr></tbody></table><p class="note">Sponsor cash is added to the funds in the Expenses tab.</p></div>`;
+ const rows=S.filter(x=>f==='todo'?Number(x.amount)>0&&!x.reconciled:f==='done'?x.reconciled:true);
+ $('#sponList').innerHTML='<div class="card">'+(rows.length?rows.map(x=>{const id=esc(x.id),cashS=Number(x.amount)>0,k=(x.ref||'').replace(/\s+/g,'').toLowerCase();
+  const pub=!x.show_public?'<span class="pill no">Hidden from public</span>':cashS&&!x.reconciled?'<span class="pill part">Public after bank match</span>':'<span class="pill ok">On public list</span>';
+  const bank=!cashS?'':x.reconciled?`<div><span class="pill ok">Matched</span> <span class="note">${x.bank_date?'in bank '+esc(fmtD(x.bank_date))+' · ':''}by ${esc(x.reconciled_by)}${x.recon_note?' · '+esc(x.recon_note):''}</span> <button class="btn s" data-sru="${id}">Undo</button></div>`
+   :srOpen===x.id?`<div class="mf"><label>Date in bank<input type="date" id="srD" value="${esc(x.given_on||'')}"></label><label>Note<input id="srN" placeholder="Optional"></label></div><div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn s p" data-srs="${id}">Confirm match</button><button class="btn s" data-src="1">Cancel</button></div>`
+   :`<div class="row" style="justify-content:flex-start;margin-top:6px"><button class="btn s p" data-sro="${id}">Matched in bank</button><button class="btn s d" data-srm="${id}">Not in bank</button></div>`;
+  return `<div class="rc">${okProof(x.proof)?`<a href="${esc(proofUrl(x.proof))}" target="_blank" rel="noopener"><img src="${esc(proofUrl(x.proof))}" alt="Proof"></a>`:'<div></div>'}<div>
+  <div class="top"><b>${esc(x.name)}</b><span class="amt">${cashS?peso(x.amount):'In-kind'}</span></div>
+  <div class="note" style="margin:2px 0">${esc(fmtD(x.given_on))}${cashS?' · '+(x.method==='cash'?'Cash, to deposit':'Bank')+' · Ref: <b>'+esc(x.ref||'none given')+'</b>':''}${x.in_kind?' · '+esc(x.in_kind):''}${x.received_by?' · received by '+esc(x.received_by):''}${x.notes?' · '+esc(x.notes):''}</div>
+  ${k&&(refs[k]>1||pr.has(k))?'<div class="warn">Same reference number as another '+(pr.has(k)?'registration payment':'sponsor')+'</div>':''}
+  <div style="margin:4px 0">${pub}${x.show_public&&!x.show_amount?' <span class="pill chk">Amount private</span>':''}</div>
+  ${bank}<div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn s" data-xs="${id}">Edit</button></div></div></div>`}).join(''):'<p class="note">'+(S.length?'Nothing here.':'No sponsors recorded yet. Tap “+ Add sponsor”.')+'</p>')+'</div>'};
 const SF2=$('#sf2');
 const openSpon=x=>{sponEdit=x?x.id:null;SF2.reset();SF2.proof.value='';sBlob=null;$('#sFile').value='';
- const d=x||{given_on:new Date(Date.now()+8*3600e3).toISOString().slice(0,10)};for(const el of SF2.elements)if(el.name&&d[el.name]!=null)el.value=d[el.name];
+ const d=x||{given_on:new Date(Date.now()+8*3600e3).toISOString().slice(0,10)};for(const el of SF2.elements)if(el.name&&d[el.name]!=null&&el.type!=='checkbox')el.value=d[el.name];
+ SF2.show_public.checked=x?x.show_public!==false:true;SF2.show_amount.checked=x?x.show_amount!==false:true;
  if(x&&!Number(x.amount))SF2.amount.value='';
  $('#sfTitle').textContent=x?'Edit sponsor':'Add sponsor';$('#sfSave').textContent=x?'Save changes':'Save sponsor';
  let del=$('#sfDelBtn');if(x&&!del){del=document.createElement('button');del.type='button';del.id='sfDelBtn';del.className='btn d';del.textContent='Delete';$('#sfCancel').before(del);del.addEventListener('click',delSpon)}else if(!x&&del)del.remove();
  $('#sPv').outerHTML=okProof(SF2.proof.value)?`<img class="big" id="sPv" style="border-radius:12px" alt="" src="${esc(proofUrl(SF2.proof.value))}">`:'<div class="big" id="sPv" style="border-radius:12px">₱</div>';
  $('#sDel').hidden=!okProof(SF2.proof.value);show('sponf')};
 $('#addSpon').addEventListener('click',()=>openSpon(null));
-$('#sponList').addEventListener('click',e=>{const b=e.target.closest('[data-xs]');if(b)openSpon(fin.sponsors.find(x=>x.id===b.dataset.xs))});
+try{$('#srBy').value=localStorage.getItem('reunionChecker')||''}catch{}
+$('#srBy').addEventListener('input',()=>{try{localStorage.setItem('reunionChecker',$('#srBy').value)}catch{}});
+$('#srF').addEventListener('input',()=>renderSpon(people.reduce((s,p)=>s+paid(p),0)));
+$('#sponList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset,rr=()=>renderSpon(people.reduce((s,p)=>s+paid(p),0));
+ if(D.xs)return openSpon(fin.sponsors.find(x=>x.id===D.xs));
+ if(D.sro){srOpen=D.sro;rr();return}if(D.src){srOpen=null;rr();return}
+ if(D.srm){const x=fin.sponsors.find(y=>y.id===D.srm);ask(`Not found in the BPI statement? Check with ${x?x.name:'the sponsor'}${x&&x.received_by?' or '+x.received_by:''} for the deposit slip or correct reference. If it was cash, make sure it has been deposited.`);return}
+ if(D.srs||D.sru){const done=!!D.srs,by=$('#srBy').value.trim();if(done&&!by){$('#srBy').focus();return ask('Type your name in "Your name (checked by)" first.')}
+  b.disabled=true;try{await rpc('reunion_admin_reconcile_sponsor',{p_code:code,p_id:done?D.srs:D.sru,p_done:done,p_by:by,p_bank_date:done?($('#srD').value||null):null,p_note:done?$('#srN').value.trim():''});srOpen=null;await load()}
+  catch(err){ask('Could not save: '+err.message);b.disabled=false}}});
 $('#sfCancel').addEventListener('click',()=>show('spon'));
 $('#sFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;sBlob=await imgPrep(f,$('#sNote'));if(sBlob){preview('#sPv',sBlob);$('#sDel').hidden=false}});
 $('#sDel').addEventListener('click',()=>{sBlob=null;SF2.proof.value='';$('#sFile').value='';$('#sPv').outerHTML='<div class="big" id="sPv" style="border-radius:12px">₱</div>';$('#sDel').hidden=true});
-SF2.addEventListener('submit',async e=>{e.preventDefault();const d={};for(const el of SF2.elements)if(el.name)d[el.name]=el.value.trim();
+SF2.addEventListener('submit',async e=>{e.preventDefault();const d={};for(const el of SF2.elements)if(el.name)d[el.name]=el.type==='checkbox'?el.checked:el.value.trim();
  if(!d.name)return ask("Please add the sponsor's name.");if(!(Number(d.amount)>0)&&!d.in_kind)return ask('Please enter a cash amount or what they donated.');
  const btn=$('#sfSave');btn.disabled=true;
  try{if(sBlob){btn.textContent='Uploading…';d.proof=await uploadTo('reunion-proofs','proofs',sBlob);sBlob=null}
@@ -731,7 +777,7 @@ SF2.addEventListener('submit',async e=>{e.preventDefault();const d={};for(const 
  catch(err){ask('Could not save: '+err.message)}finally{btn.disabled=false;btn.textContent=sponEdit?'Save changes':'Save sponsor'}});
 async function delSpon(){if(!await ask('Delete this sponsor?','',true))return;try{await rpc('reunion_admin_delete_sponsor',{p_code:code,p_id:sponEdit});await load();show('spon')}catch(err){ask('Could not delete: '+err.message)}}
 $('#sponCsv').addEventListener('click',async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
- const csv=['Date,Sponsor,Cash amount,In-kind,Received by,Notes'].concat((fin.sponsors||[]).map(x=>[x.given_on,q(x.name),x.amount,q(x.in_kind),q(x.received_by),q(x.notes)].join(','))).join('\n');
+ const csv=['Date,Sponsor,Cash amount,How given,Reference,In-kind,Received by,Matched in bank,Bank date,Checked by,Public,Amount shown,Dedication,Notes'].concat((fin.sponsors||[]).map(x=>[x.given_on,q(x.name),x.amount,x.method==='cash'?'Cash':'Bank',q(x.ref),q(x.in_kind),q(x.received_by),Number(x.amount)>0?(x.reconciled?'Yes':'No'):'n/a',x.bank_date||'',q(x.reconciled_by),x.show_public?'Yes':'No',x.show_amount?'Yes':'No',q(x.message),q(x.notes)].join(','))).join('\n');
  try{await navigator.clipboard.writeText(csv);ask('Copied. Paste into Excel or Google Sheets.')}catch{ask('Copy the text below and paste it into a spreadsheet.',csv)}});
 
 /* guide / faq */
