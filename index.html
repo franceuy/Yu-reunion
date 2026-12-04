@@ -515,7 +515,8 @@ const capWord=w=>{if(!/[a-z]/i.test(w))return w;const lo=w===w.toLowerCase(),up=
  return l.replace(/(^|[-'’(])([a-zà-ÿñ])/g,(m,a,c)=>a+c.toUpperCase())};
 const SMALL=/^(or|of|and|the|de|del|dela|della|la|las|los|y|van|von|da|di|du|ng|sa|ni|at|&)$/;
 const properName=v=>String(v||'').replace(/\s+/g,' ').trim().split(' ').map((w,i)=>i>0&&SMALL.test(w.toLowerCase())&&w===w.toLowerCase()?w:i>0&&SMALL.test(w.toLowerCase())&&w===w.toUpperCase()?w.toLowerCase():capWord(w)).join(' ');
-const same=(p,n)=>{const t=norm(n);if(!t)return false;if(norm(p.name)===t||norm(p.nick)===t)return true;const a=t.split(' '),b=norm(p.name).split(' ');return a.length>=2&&a.every(w=>b.includes(w))};
+let exN=null,exA=null,exC=null;const exact=t=>{if(exA!==everyone||exC!==cfg||!exN){exA=everyone;exC=cfg;exN=new Set([...everyone.map(x=>norm(x.name)),...(cfg.kids||[]).map(norm),...(cfg.kids2||[]).map(norm),...Object.keys(cfg.sp||{}).flatMap(br=>cspL(br)).map(norm)])}return exN.has(t)};
+const same=(p,n)=>{const t=norm(n);if(!t)return false;if(norm(p.name)===t||norm(p.nick)===t)return true;if(exact(t))return false;const a=t.split(' '),b=norm(p.name).split(' ');return a.length>=2&&a.every(w=>b.includes(w))};
 const branchList=()=>[...new Set([...(cfg.kids||[]),...(cfg.kids2||[]),...everyone.map(p=>p.branch).filter(Boolean)])];
 
 /* dialog */
