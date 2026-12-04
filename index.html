@@ -574,21 +574,25 @@ const renderPaid=()=>{const q=$('#q2').value.trim().toLowerCase();
 
 let tv='list',tz=1;
 const buildBranch=br=>{const mem=everyone.filter(p=>p.branch===br),line=mem.filter(p=>p.gen!=='sp'),sp=mem.filter(p=>p.gen==='sp');
- const key=p=>[norm(p.name),norm(p.nick)].filter(Boolean),spOf=p=>sp.filter(s=>same(p,s.parent)),kidsOf=p=>line.filter(c=>c!==p&&same(p,c.parent));
+ const key=p=>[norm(p.name),norm(p.nick)].filter(Boolean),spOf=p=>p.mirror?mSp(p):[...sp.filter(s=>same(p,s.parent)),...xSp(p)];
+ const kidsOf=(p,S)=>{const own=p.mirror?[]:line.filter(c=>c!==p&&same(p,c.parent));const x=xKids(p,S.filter(z=>z.mirror)).filter(c=>!own.some(o=>o.id===c.id));return [...own,...x]};
  const used=new Set();
- const node=(p,d)=>{used.add(p);const s=spOf(p);s.forEach(x=>used.add(x));const ch=d>6?[]:kidsOf(p).filter(c=>!used.has(c)).sort(byAge);
+ const node=(p,d)=>{if(!p.mirror)used.add(p);const s=spOf(p);s.forEach(x=>used.add(x));const ch=d>6?[]:kidsOf(p,s).filter(c=>!used.has(c)).sort(byAge);
   return{p,s,kids:ch.map(c=>used.has(c)?null:node(c,d+1)).filter(Boolean)}};
  const head=line.find(p=>p.gen==='1'&&norm(p.name)===norm(br))||line.find(p=>p.gen==='1');
  let root;if(head)root=node(head,0);else{const g={name:br,gen:'1',ghost:true,photo:(cfg.eph||{})[br]||''};const ch=line.filter(c=>norm(c.parent)===norm(br)||c.gen==='2'&&!line.some(x=>same(x,c.parent)));
   const gs=sp.filter(x=>same(g,x.parent));gs.forEach(x=>used.add(x));root={p:g,s:gs,kids:[]};for(const c of ch.sort(byAge))if(!used.has(c))root.kids.push(node(c,1))}
  for(const cs of cspL(br))if(!root.s.some(x=>norm(x.name)===norm(cs)))root.s.push({name:cs,gen:'sp',ghostSp:true,photo:(cfg.eph||{})[cs]||''});
  return{root,loose:[...line,...sp].filter(p=>!used.has(p)),count:mem.length}};
+const xSp=p=>everyone.filter(x=>x.id!==p.id&&x.branch!==p.branch&&(p.married_to&&same(x,p.married_to)||x.married_to&&same(p,x.married_to))).map(x=>({...x,mirror:true}));
+const xKids=(p,parts)=>{const o=[];for(const q of [p,...parts].filter(z=>z.mirror||parts.includes(z)))for(const c of everyone)if(c.gen!=='sp'&&c.branch===q.branch&&same(q,c.parent)&&!o.some(z=>z.id===c.id))o.push({...c,mirror:true});return o};
+const mSp=p=>everyone.filter(x=>x.gen==='sp'&&x.branch===p.branch&&same(p,x.parent)).map(x=>({...x,mirror:true}));
 const cspL=br=>String((cfg.sp||{})[br]||'').split(';').map(x=>x.trim()).filter(Boolean);
 const eInfo=n=>{const i=(cfg.ei||{})[n];if(!i)return'';const f=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?new Date(d+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}):esc(d||'');return (i.note?' · '+esc(i.note):'')+(i.born?' · Born '+f(i.born):'')+(i.died?' · Died '+f(i.died):'')};
 const byAge=(a,b)=>{const x=+a.birth_year||9999,y=+b.birth_year||9999;return x-y||(a.name||'').localeCompare(b.name||'')};
 const yrs=p=>p.birth_year||p.death_year?` (${p.birth_year||'?'}–${p.deceased?(p.death_year||'?'):''})`:'';
 const mar=p=>{if(!p.married_to)return'';const o=everyone.find(x=>x!==p&&same(x,p.married_to));return ' · married to '+esc(p.married_to)+(o&&o.branch&&o.branch!==p.branch?' ('+esc(o.branch)+' line)':'')};
-const tag=p=>(p.deceased?' · In loving memory'+yrs(p):p.attending===false?' · not attending':'')+mar(p);
+const tag=p=>(p.deceased?' · In loving memory'+yrs(p):p.attending===false?' · not attending':'')+(p.mirror?' · also listed in the '+esc(p.branch)+' line':mar(p));
 const ndHtml=(t,cls)=>{const p=t.p,all=[p,...t.s];return `<div class="nd ${cls||''}${p.ghost?' ghost':''}"><div class="avs">${all.map(x=>avatar(x,'av')).join('')}</div><b>${all.map(x=>esc(x.name)).join(' &amp; ')}</b><small>${esc(GEN[p.gen]||'')}${tag(p)}${p.ghost?eInfo(p.name)+t.s.filter(x=>x.ghostSp).map(x=>eInfo(x.name).replace(' · ',' · '+esc(x.name.split(' ')[0])+': ')).join(''):''}${t.s.filter(x=>x.deceased).map(x=>' · '+esc((x.name||'').split(' ')[0])+': in loving memory'+yrs(x)).join('')}</small></div>`};
 const liHtml=(t,cls)=>`<li>${ndHtml(t,cls)}${t.kids.length?'<ul>'+t.kids.map(k=>liHtml(k)).join('')+'</ul>':''}</li>`;
 const renderChart=()=>{const brs=branchList(),sel=$('#tvBr'),cur=sel.value;
@@ -612,9 +616,10 @@ const renderTree=()=>{if(tv==='chart')renderChart();const brs=branchList();const
  if(!brs.length){$('#tree').innerHTML='<div class="empty card">The family tree appears here once people register.</div>';return}
  const item=(p,sp,ghost)=>`<div class="ti${ghost?' ghost':''}">${[p,...sp].map(x=>avatar(x,'av')).join('')}<div><div class="n">${esc(p.name)}${sp.map(s=>' &amp; '+esc(s.name)).join('')}</div><div class="m">${esc(GEN[p.gen]||'')}${tag(p)}${ghost?eInfo(p.name)+sp.filter(x=>!x.gen).map(x=>eInfo(x.name).replace(' · ',' · '+esc(x.name.split(' ')[0])+': ')).join(''):''}${sp.length?' · with spouse':''}${sp.filter(x=>x.deceased).map(x=>' · '+esc((x.name||'').split(' ')[0])+': in loving memory'+yrs(x)).join('')}</div></div></div>`;
  $('#tree').innerHTML=intro+brs.map(br=>{const mem=everyone.filter(p=>p.branch===br),line=mem.filter(p=>p.gen!=='sp'),sp=mem.filter(p=>p.gen==='sp');
-  const key=p=>[norm(p.name),norm(p.nick)].filter(Boolean),spOf=p=>sp.filter(s=>same(p,s.parent)),kidsOf=p=>line.filter(c=>c!==p&&same(p,c.parent));
+  const key=p=>[norm(p.name),norm(p.nick)].filter(Boolean),spOf=p=>p.mirror?mSp(p):[...sp.filter(s=>same(p,s.parent)),...xSp(p)];
+  const kidsOf=(p,S)=>{const own=p.mirror?[]:line.filter(c=>c!==p&&same(p,c.parent));const x=xKids(p,S.filter(z=>z.mirror)).filter(c=>!own.some(o=>o.id===c.id));return [...own,...x]};
   const used=new Set();
-  const node=(p,d)=>{if(used.has(p)||d>6)return'';used.add(p);spOf(p).forEach(s=>used.add(s));const ch=kidsOf(p).sort(byAge);return `<div class="tn">${item(p,spOf(p))}${ch.map(c=>node(c,d+1)).join('')}</div>`};
+  const node=(p,d)=>{if(used.has(p)||d>6)return'';if(!p.mirror)used.add(p);const S=spOf(p);S.forEach(s=>used.add(s));const ch=kidsOf(p,S).sort(byAge);return `<div class="tn">${item(p,S)}${ch.map(c=>node(c,d+1)).join('')}</div>`};
   const head=line.find(p=>p.gen==='1'&&norm(p.name)===norm(br))||line.find(p=>p.gen==='1');let html='';
   if(head)html=node(head,0);else{const ch=line.filter(c=>norm(c.parent)===norm(br)||c.gen==='2'&&!line.some(x=>same(x,c.parent)));const gp={name:br},gsp=sp.filter(x=>same(gp,x.parent));gsp.forEach(x=>used.add(x));const allsp=[...gsp,...cspL(br).filter(c=>!gsp.some(x=>norm(x.name)===norm(c))).map(c=>({name:c,photo:(cfg.eph||{})[c]||''}))];
    html=`<div class="tn">${item({name:br,gen:'1',photo:(cfg.eph||{})[br]||''},allsp,true)}${ch.sort(byAge).map(c=>node(c,1)).join('')}</div>`}
