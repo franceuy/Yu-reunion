@@ -948,7 +948,7 @@ const sim=(a,b)=>{const x=phon(a),y=phon(b);if(!x||!y)return 0;if(x===y)return 1
 const fuzzy=(q,list,min=.6)=>list.map(v=>({v,s:sim(q,v)})).filter(o=>o.s>=min).sort((a,b)=>b.s-a.s);
 const parentCands=()=>{const g=F.gen.value,br=F.branch.value;const want=g==='sp'?['1','2','3','4','5']:g==='2'?['1']:g==='3'?['2']:g==='4'?['3']:g==='5'?['4']:['1','2','3','4','5'];
  let names=everyone.filter(p=>(!br||p.branch===br)&&want.includes(p.gen)).map(p=>p.name);if((g==='2'||g==='sp')&&br)names.unshift(br);
- if(g==='2')names.push(...cspL(br))return [...new Set(names)]};
+ if(g==='2')names.push(...cspL(br));return [...new Set(names)]};
 const hhCands=()=>{const c={};for(const p of people)if(p.household)c[p.household]=(c[p.household]||0)+1;return c};
 const showSug=(box,inp,items,label)=>{if(!items.length||inp.readOnly){box.hidden=true;box.innerHTML='';return}
  box.innerHTML=`<small>${label}</small>`+items.map(o=>`<button type="button" data-v="${esc(o.v)}">${esc(o.v)}${o.n?` <i>· ${o.n} ${o.n===1?'person':'people'}</i>`:''}</button>`).join('');box.hidden=false};
