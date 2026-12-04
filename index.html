@@ -161,6 +161,7 @@ textarea.csv{min-height:160px;font:13px ui-monospace,monospace}
 @media(max-width:700px){.tally{grid-template-columns:repeat(2,minmax(0,1fr))}.sum{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.g{grid-template-columns:minmax(0,1fr)}.pr{grid-template-columns:52px minmax(0,1fr)}.pr .av{grid-row:1/span 3;align-self:start}.pr .acts{grid-column:2;grid-row:auto;justify-content:flex-start}}
 @media(prefers-reduced-motion:no-preference){.hh,.card{animation:up .25s ease both}@keyframes up{from{opacity:0;transform:translateY(6px)}}}
+.post .pin{display:inline-block;font-size:12px;font-weight:700;color:var(--accent,#9a3412);background:#fff3e6;border-radius:999px;padding:2px 10px;margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -534,7 +535,7 @@ const applyAccess=()=>{for(const b of document.querySelectorAll('.tabs .adm'))b.
 const load=async()=>{const st=$('#status');
  try{api('/rest/v1/reunion_guides?select=id,title,body,image,sort&order=sort,created_at').then(g=>{guides=g||[];renderGuides()}).catch(()=>{});
   rpc('reunion_public_sponsors',{}).then(x=>{pubSpon=x||[];renderSponPub()}).catch(()=>{});
-  api('/rest/v1/reunion_announcements?select=id,title,body,image,created_at&order=created_at.desc').then(n=>{news=n||[];renderNews()}).catch(()=>{});
+  api('/rest/v1/reunion_announcements?select=id,title,body,image,created_at,pinned&order=pinned.desc,created_at.desc').then(n=>{news=n||[];renderNews()}).catch(()=>{});
   const [c,rows]=await Promise.all([api('/rest/v1/reunion_config?select=fee,kids,kids2,pay_info,kid_spouses,elder_photos,elder_info&id=eq.1'),
    isAdm()?rpc('reunion_admin_list',{p_code:code}):api('/rest/v1/reunion_attendees?select=id,name,nick,household,branch,gen,parent,photo,paid,pay_status,attending,deceased,birth_year,death_year,married_to&order=name')]);
   pays=isAdm()?(await rpc('reunion_admin_payments',{p_code:code})||[]):[];
@@ -830,9 +831,10 @@ GF.addEventListener('submit',async e=>{e.preventDefault();const t=GF.title.value
 const renderNews=()=>{const el=$('#news');
  if(!news.length){el.innerHTML='<div class="empty card">No updates yet.</div>';return}
  el.innerHTML=news.map(n=>`<article class="card post">${okPhoto(n.image)?`<img src="${esc(photoUrl(n.image))}" alt="${esc(n.title)}" loading="lazy">`:''}
-  <div class="pb"><h2>${esc(n.title)}</h2><div class="when">${esc(new Date(n.created_at).toLocaleDateString('en-PH',{month:'long',day:'numeric',year:'numeric'}))}</div>
-  <p class="txt">${esc(n.body)}</p>${isAdm()?`<div class="row" style="justify-content:flex-start"><button class="btn s d" data-unpost="${esc(n.id)}">Delete update</button></div>`:''}</div></article>`).join('')};
-$('#news').addEventListener('click',async e=>{const b=e.target.closest('[data-unpost]');if(!b)return;if(!await ask('Delete this update for everyone?','',true))return;
+  <div class="pb">${n.pinned?'<div class="pin">📌 Pinned</div>':''}<h2>${esc(n.title)}</h2><div class="when">${esc(new Date(n.created_at).toLocaleDateString('en-PH',{month:'long',day:'numeric',year:'numeric'}))}</div>
+  <p class="txt">${esc(n.body)}</p>${isAdm()?`<div class="row" style="justify-content:flex-start"><button class="btn s" data-pin="${esc(n.id)}" data-on="${n.pinned?0:1}">${n.pinned?'Unpin':'Pin to top'}</button><button class="btn s d" data-unpost="${esc(n.id)}">Delete update</button></div>`:''}</div></article>`).join('')};
+$('#news').addEventListener('click',async e=>{const pn=e.target.closest('[data-pin]');if(pn){pn.disabled=true;try{await rpc('reunion_admin_pin',{p_code:code,p_id:pn.dataset.pin,p_pin:pn.dataset.on==='1'});await load()}catch(err){ask('Could not save: '+err.message);pn.disabled=false}return}
+ const b=e.target.closest('[data-unpost]');if(!b)return;if(!await ask('Delete this update for everyone?','',true))return;
  try{await rpc('reunion_admin_unpost',{p_code:code,p_id:b.dataset.unpost});await load()}catch(err){ask('Could not delete: '+err.message)}});
 $('#nFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;nBlob=await imgPrep(f,$('#nNote'));if(nBlob)preview('#nPv',nBlob)});
 $('#nf').addEventListener('submit',async e=>{e.preventDefault();const t=$('#nf').title.value.trim();if(!t)return ask('Please add a title.');
