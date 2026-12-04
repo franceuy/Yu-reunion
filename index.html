@@ -536,7 +536,7 @@ const load=async()=>{const st=$('#status');
   rpc('reunion_public_sponsors',{}).then(x=>{pubSpon=x||[];renderSponPub()}).catch(()=>{});
   api('/rest/v1/reunion_announcements?select=id,title,body,image,created_at&order=created_at.desc').then(n=>{news=n||[];renderNews()}).catch(()=>{});
   const [c,rows]=await Promise.all([api('/rest/v1/reunion_config?select=fee,kids,kids2,pay_info,kid_spouses,elder_photos,elder_info&id=eq.1'),
-   isAdm()?rpc('reunion_admin_list',{p_code:code}):api('/rest/v1/reunion_attendees?select=id,name,nick,household,branch,gen,parent,photo,paid,pay_status,attending,deceased,birth_year,death_year&order=name')]);
+   isAdm()?rpc('reunion_admin_list',{p_code:code}):api('/rest/v1/reunion_attendees?select=id,name,nick,household,branch,gen,parent,photo,paid,pay_status,attending,deceased,birth_year,death_year,married_to&order=name')]);
   pays=isAdm()?(await rpc('reunion_admin_payments',{p_code:code})||[]):[];
   fin=isAdm()?(await rpc('reunion_admin_finance',{p_code:code})||fin):fin;
   if(c&&c[0])cfg={fee:Number(c[0].fee)||0,kids:c[0].kids||[],kids2:c[0].kids2||[],pay_info:c[0].pay_info||'',sp:(c[0].kid_spouses&&typeof c[0].kid_spouses==='object')?c[0].kid_spouses:{},eph:(c[0].elder_photos&&typeof c[0].elder_photos==='object')?c[0].elder_photos:{},ei:(c[0].elder_info&&typeof c[0].elder_info==='object')?c[0].elder_info:{}};everyone=rows||[];people=everyone.filter(p=>p.attending!==false);
@@ -554,7 +554,7 @@ const render=()=>{
  if($('#v-proof').hidden===false&&!$('#pyf').hh.value)fillProof()};
 
 const famSort=m=>{const out=[],seen=new Set(),isSp=x=>x.gen==='sp';
- const sps=p=>m.filter(x=>isSp(x)&&same(p,x.parent)),kids=p=>m.filter(x=>!isSp(x)&&x!==p&&same(p,x.parent)).sort(byAge);
+ const sps=p=>m.filter(x=>x!==p&&(isSp(x)&&same(p,x.parent)||x.married_to&&same(p,x.married_to))),kids=p=>m.filter(x=>!isSp(x)&&x!==p&&same(p,x.parent)).sort(byAge);
  const visit=p=>{if(seen.has(p))return;seen.add(p);out.push(p);const S=sps(p).filter(x=>!seen.has(x));for(const x of S){seen.add(x);out.push(x)}for(const k of [...kids(p),...S.flatMap(kids)])visit(k)};
  m.filter(x=>!isSp(x)&&!m.some(y=>y!==x&&same(y,x.parent))).sort((a,b)=>((+a.gen||9)-(+b.gen||9))||byAge(a,b)).forEach(visit);
  return out.concat(m.filter(x=>!seen.has(x)).sort(byAge))};
@@ -586,7 +586,8 @@ const buildBranch=br=>{const mem=everyone.filter(p=>p.branch===br),line=mem.filt
 const eInfo=n=>{const i=(cfg.ei||{})[n];if(!i)return'';const f=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?new Date(d+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}):esc(d||'');return (i.born?' · Born '+f(i.born):'')+(i.died?' · Died '+f(i.died):'')};
 const byAge=(a,b)=>{const x=+a.birth_year||9999,y=+b.birth_year||9999;return x-y||(a.name||'').localeCompare(b.name||'')};
 const yrs=p=>p.birth_year||p.death_year?` (${p.birth_year||'?'}–${p.deceased?(p.death_year||'?'):''})`:'';
-const tag=p=>p.deceased?' · In loving memory'+yrs(p):p.attending===false?' · not attending':'';
+const mar=p=>{if(!p.married_to)return'';const o=everyone.find(x=>x!==p&&same(x,p.married_to));return ' · married to '+esc(p.married_to)+(o&&o.branch&&o.branch!==p.branch?' ('+esc(o.branch)+' line)':'')};
+const tag=p=>(p.deceased?' · In loving memory'+yrs(p):p.attending===false?' · not attending':'')+mar(p);
 const ndHtml=(t,cls)=>{const p=t.p,all=[p,...t.s];return `<div class="nd ${cls||''}${p.ghost?' ghost':''}"><div class="avs">${all.map(x=>avatar(x,'av')).join('')}</div><b>${all.map(x=>esc(x.name)).join(' &amp; ')}</b><small>${esc(GEN[p.gen]||'')}${tag(p)}${p.ghost?eInfo(p.name)+t.s.filter(x=>x.ghostSp).map(x=>eInfo(x.name).replace(' · ',' · '+esc(x.name.split(' ')[0])+': ')).join(''):''}${t.s.filter(x=>x.deceased).map(x=>' · '+esc((x.name||'').split(' ')[0])+': in loving memory'+yrs(x)).join('')}</small></div>`};
 const liHtml=(t,cls)=>`<li>${ndHtml(t,cls)}${t.kids.length?'<ul>'+t.kids.map(k=>liHtml(k)).join('')+'</ul>':''}</li>`;
 const renderChart=()=>{const brs=branchList(),sel=$('#tvBr'),cur=sel.value;
