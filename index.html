@@ -587,6 +587,8 @@ const buildBranch=br=>{const mem=everyone.filter(p=>p.branch===br),line=mem.filt
   if(fs.length>1)for(const f of fs){const fk=ch.filter(c=>norm(c.parent)===norm(f)&&!used.has(c)).sort(byAge);if(fk.length)root.kids.push({p:{name:br,ghost:true,grp:f,photo:(cfg.eph||{})[br]||''},s:[{name:f,gen:'sp',ghostSp:true,photo:(cfg.eph||{})[f]||''}],kids:fk.map(c=>node(c,1))})}
   for(const c of ch.sort(byAge))if(!used.has(c))root.kids.push(node(c,1))}
  for(const cs of cspL(br))if(!root.s.some(x=>norm(x.name)===norm(cs)))root.s.push({name:cs,gen:'sp',ghostSp:true,photo:(cfg.eph||{})[cs]||''});
+ {const lo=line.filter(p=>!used.has(p)),roots=lo.filter(p=>!lo.some(q=>q!==p&&same(q,p.parent))).sort((x,y)=>((+x.gen||9)-(+y.gen||9))||byAge(x,y)),ph={};
+  for(const r of roots){if(used.has(r))continue;const k=norm(r.parent)||'?';if(!ph[k]){ph[k]={p:{name:r.parent||'Unknown parent',ghost:true,ph:true},s:[],kids:[]};root.kids.push(ph[k])}ph[k].kids.push(node(r,2))}}
  return{root,loose:[...line,...sp].filter(p=>!used.has(p)),count:mem.length}};
 const xSp=p=>everyone.filter(x=>x.id!==p.id&&x.branch!==p.branch&&(p.married_to&&same(x,p.married_to)||x.married_to&&same(p,x.married_to))).map(x=>({...x,mirror:true}));
 const xKids=(p,parts)=>{const o=[];for(const q of [p,...parts].filter(z=>z.mirror||parts.includes(z)))for(const c of everyone)if(c.gen!=='sp'&&c.branch===q.branch&&same(q,c.parent)&&!o.some(z=>z.id===c.id))o.push({...c,mirror:true});return o};
@@ -597,7 +599,7 @@ const byAge=(a,b)=>{const x=+a.birth_year||9999,y=+b.birth_year||9999;return x-y
 const yrs=p=>p.birth_year||p.death_year?` (${p.birth_year||'?'}–${p.deceased?(p.death_year||'?'):''})`:'';
 const mar=p=>{if(!p.married_to)return'';const o=everyone.find(x=>x!==p&&same(x,p.married_to));return ' · married to '+esc(p.married_to)+(o&&o.branch&&o.branch!==p.branch?' ('+esc(o.branch)+' line)':'')};
 const tag=p=>(p.deceased?' · In loving memory'+yrs(p):p.attending===false?' · not attending':'')+(p.mirror?' · also listed in the '+esc(p.branch)+' line':mar(p));
-const ndHtml=(t,cls)=>{const p=t.p,all=[p,...t.s];return `<div class="nd ${cls||''}${p.ghost?' ghost':''}"><div class="avs">${all.map(x=>avatar(x,'av')).join('')}</div><b>${all.map(x=>esc(x.name)+nickTag(x)).join(' &amp; ')}</b><small>${p.grp?'Children with '+esc(p.grp):esc(GEN[p.gen]||'')}${tag(p)}${p.ghost&&!p.grp?eInfo(p.name)+t.s.filter(x=>x.ghostSp).map(x=>eInfo(x.name).replace(' · ',' · '+esc(x.name.split(' ')[0])+': ')).join(''):''}${t.s.filter(x=>x.deceased).map(x=>' · '+esc((x.name||'').split(' ')[0])+': in loving memory'+yrs(x)).join('')}</small></div>`};
+const ndHtml=(t,cls)=>{const p=t.p,all=[p,...t.s];return `<div class="nd ${cls||''}${p.ghost?' ghost':''}"><div class="avs">${all.map(x=>avatar(x,'av')).join('')}</div><b>${all.map(x=>esc(x.name)+nickTag(x)).join(' &amp; ')}</b><small>${p.ph?'Not registered yet':p.grp?'Children with '+esc(p.grp):esc(GEN[p.gen]||'')}${tag(p)}${p.ghost&&!p.grp?eInfo(p.name)+t.s.filter(x=>x.ghostSp).map(x=>eInfo(x.name).replace(' · ',' · '+esc(x.name.split(' ')[0])+': ')).join(''):''}${t.s.filter(x=>x.deceased).map(x=>' · '+esc((x.name||'').split(' ')[0])+': in loving memory'+yrs(x)).join('')}</small></div>`};
 const liHtml=(t,cls)=>`<li>${ndHtml(t,cls)}${t.kids.length?'<ul>'+t.kids.map(k=>liHtml(k)).join('')+'</ul>':''}</li>`;
 const renderChart=()=>{const brs=branchList(),sel=$('#tvBr'),cur=sel.value;
  sel.innerHTML=`<option value="">All ${brs.length} branches</option>`+brs.map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
@@ -628,8 +630,12 @@ const renderTree=()=>{if(tv==='chart')renderChart();const brs=branchList();const
   if(head)html=node(head,0);else{const ch=line.filter(c=>norm(c.parent)===norm(br)||c.gen==='2'&&!line.some(x=>same(x,c.parent)));const gp={name:br},gsp=sp.filter(x=>same(gp,x.parent));gsp.forEach(x=>used.add(x));const allsp=[...gsp,...cspL(br).filter(c=>!gsp.some(x=>norm(x.name)===norm(c))).map(c=>({name:c,photo:(cfg.eph||{})[c]||''}))];
    const fs=cspL(br),grp=fs.length>1?fs.map(f=>{const fk=ch.filter(c=>norm(c.parent)===norm(f)).sort(byAge);return fk.length?`<div class="tn"><div class="ti ghost">${avatar({name:br,photo:(cfg.eph||{})[br]||''},'av')}${avatar({name:f,photo:(cfg.eph||{})[f]||''},'av')}<div><div class="n">${esc(br)} &amp; ${esc(f)}</div><div class="m">Children with ${esc(f)}</div></div></div>${fk.map(c=>node(c,2)).join('')}</div>`:''}).join(''):'';
    html=`<div class="tn">${item({name:br,gen:'1',photo:(cfg.eph||{})[br]||''},allsp,true)}${grp}${ch.sort(byAge).map(c=>node(c,1)).join('')}</div>`}
-  const lo=line.filter(p=>!used.has(p)),ls=sp.filter(p=>!used.has(p));
-  if(lo.length)html+=`<p class="note" style="margin:10px 0 4px">Parent not matched yet (check the spelling of the parent's name):</p>`+lo.map(p=>`<div class="tn">${item(p,[])}</div>`).join('');
+  const lo=line.filter(p=>!used.has(p));
+  if(lo.length){const roots=lo.filter(p=>!lo.some(q=>q!==p&&same(q,p.parent))).sort((x,y)=>((+x.gen||9)-(+y.gen||9))||byAge(x,y));
+   let oh='';for(const r of roots){if(used.has(r))continue;oh+=`<p class="note" style="margin:6px 0 2px">Child of <b>${esc(r.parent||'?')}</b>, not registered yet:</p>`+node(r,1)}
+   oh+=lo.filter(p=>!used.has(p)).map(p=>{used.add(p);return `<div class="tn">${item(p,[])}</div>`}).join('');
+   html+=`<p class="note" style="margin:10px 0 4px">Parent not matched yet (the parent hasn't registered, or the name is spelled differently):</p>`+oh}
+  const ls=sp.filter(p=>!used.has(p));
   if(ls.length)html+=`<p class="note" style="margin:10px 0 4px">Spouse not matched yet (their partner hasn't registered, or the name is spelled differently):</p>`+ls.map(p=>`<div class="tn"><div class="ti">${avatar(p,'av')}<div><div class="n">${esc(p.name)}</div><div class="m">Married to ${esc(p.parent)}</div></div></div></div>`).join('');
   const csp=cspL(br).join(' & ');
   const mom=(cfg.kids2||[]).includes(br)?'Irene Lao Roa':(cfg.kids||[]).includes(br)?'Tan Kim See':'';
