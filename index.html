@@ -581,9 +581,10 @@ const buildBranch=br=>{const mem=everyone.filter(p=>p.branch===br),line=mem.filt
  const head=line.find(p=>p.gen==='1'&&norm(p.name)===norm(br))||line.find(p=>p.gen==='1');
  let root;if(head)root=node(head,0);else{const g={name:br,gen:'1',ghost:true,photo:(cfg.eph||{})[br]||''};const ch=line.filter(c=>norm(c.parent)===norm(br)||c.gen==='2'&&!line.some(x=>same(x,c.parent)));
   const gs=sp.filter(x=>same(g,x.parent));gs.forEach(x=>used.add(x));root={p:g,s:gs,kids:[]};for(const c of ch.sort(byAge))if(!used.has(c))root.kids.push(node(c,1))}
- const cs=(cfg.sp||{})[br];if(cs&&!root.s.some(x=>norm(x.name)===norm(cs)))root.s.push({name:cs,gen:'sp',ghostSp:true,photo:(cfg.eph||{})[cs]||''});
+ for(const cs of cspL(br))if(!root.s.some(x=>norm(x.name)===norm(cs)))root.s.push({name:cs,gen:'sp',ghostSp:true,photo:(cfg.eph||{})[cs]||''});
  return{root,loose:[...line,...sp].filter(p=>!used.has(p)),count:mem.length}};
-const eInfo=n=>{const i=(cfg.ei||{})[n];if(!i)return'';const f=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?new Date(d+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}):esc(d||'');return (i.born?' · Born '+f(i.born):'')+(i.died?' · Died '+f(i.died):'')};
+const cspL=br=>String((cfg.sp||{})[br]||'').split(';').map(x=>x.trim()).filter(Boolean);
+const eInfo=n=>{const i=(cfg.ei||{})[n];if(!i)return'';const f=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?new Date(d+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}):esc(d||'');return (i.note?' · '+esc(i.note):'')+(i.born?' · Born '+f(i.born):'')+(i.died?' · Died '+f(i.died):'')};
 const byAge=(a,b)=>{const x=+a.birth_year||9999,y=+b.birth_year||9999;return x-y||(a.name||'').localeCompare(b.name||'')};
 const yrs=p=>p.birth_year||p.death_year?` (${p.birth_year||'?'}–${p.deceased?(p.death_year||'?'):''})`:'';
 const mar=p=>{if(!p.married_to)return'';const o=everyone.find(x=>x!==p&&same(x,p.married_to));return ' · married to '+esc(p.married_to)+(o&&o.branch&&o.branch!==p.branch?' ('+esc(o.branch)+' line)':'')};
@@ -615,12 +616,12 @@ const renderTree=()=>{if(tv==='chart')renderChart();const brs=branchList();const
   const used=new Set();
   const node=(p,d)=>{if(used.has(p)||d>6)return'';used.add(p);spOf(p).forEach(s=>used.add(s));const ch=kidsOf(p).sort(byAge);return `<div class="tn">${item(p,spOf(p))}${ch.map(c=>node(c,d+1)).join('')}</div>`};
   const head=line.find(p=>p.gen==='1'&&norm(p.name)===norm(br))||line.find(p=>p.gen==='1');let html='';
-  if(head)html=node(head,0);else{const ch=line.filter(c=>norm(c.parent)===norm(br)||c.gen==='2'&&!line.some(x=>same(x,c.parent)));const gp={name:br},gsp=sp.filter(x=>same(gp,x.parent));gsp.forEach(x=>used.add(x));const csn=(cfg.sp||{})[br];const allsp=[...gsp,...(csn&&!gsp.some(x=>norm(x.name)===norm(csn))?[{name:csn,photo:(cfg.eph||{})[csn]||''}]:[])];
+  if(head)html=node(head,0);else{const ch=line.filter(c=>norm(c.parent)===norm(br)||c.gen==='2'&&!line.some(x=>same(x,c.parent)));const gp={name:br},gsp=sp.filter(x=>same(gp,x.parent));gsp.forEach(x=>used.add(x));const allsp=[...gsp,...cspL(br).filter(c=>!gsp.some(x=>norm(x.name)===norm(c))).map(c=>({name:c,photo:(cfg.eph||{})[c]||''}))];
    html=`<div class="tn">${item({name:br,gen:'1',photo:(cfg.eph||{})[br]||''},allsp,true)}${ch.sort(byAge).map(c=>node(c,1)).join('')}</div>`}
   const lo=line.filter(p=>!used.has(p)),ls=sp.filter(p=>!used.has(p));
   if(lo.length)html+=`<p class="note" style="margin:10px 0 4px">Parent not matched yet (check the spelling of the parent's name):</p>`+lo.map(p=>`<div class="tn">${item(p,[])}</div>`).join('');
   if(ls.length)html+=`<p class="note" style="margin:10px 0 4px">Spouse not matched yet (their partner hasn't registered, or the name is spelled differently):</p>`+ls.map(p=>`<div class="tn"><div class="ti">${avatar(p,'av')}<div><div class="n">${esc(p.name)}</div><div class="m">Married to ${esc(p.parent)}</div></div></div></div>`).join('');
-  const csp=(cfg.sp||{})[br];
+  const csp=cspL(br).join(' & ');
   const mom=(cfg.kids2||[]).includes(br)?'Irene Lao Roa':(cfg.kids||[]).includes(br)?'Tan Kim See':'';
   return `<div class="hh tb"><h3>${esc(br)}${csp?' &amp; '+esc(csp):''}<small>${mom?'Mother: '+esc(mom)+' · ':''}${mem.length} listed</small></h3><div class="body">${html}</div></div>`}).join('')};
 
@@ -947,7 +948,7 @@ const sim=(a,b)=>{const x=phon(a),y=phon(b);if(!x||!y)return 0;if(x===y)return 1
 const fuzzy=(q,list,min=.6)=>list.map(v=>({v,s:sim(q,v)})).filter(o=>o.s>=min).sort((a,b)=>b.s-a.s);
 const parentCands=()=>{const g=F.gen.value,br=F.branch.value;const want=g==='sp'?['1','2','3','4','5']:g==='2'?['1']:g==='3'?['2']:g==='4'?['3']:g==='5'?['4']:['1','2','3','4','5'];
  let names=everyone.filter(p=>(!br||p.branch===br)&&want.includes(p.gen)).map(p=>p.name);if((g==='2'||g==='sp')&&br)names.unshift(br);
- if(g==='sp'||g==='2'){const cs=(cfg.sp||{})[br];if(cs&&g==='2')names.push(cs)}return [...new Set(names)]};
+ if(g==='2')names.push(...cspL(br))return [...new Set(names)]};
 const hhCands=()=>{const c={};for(const p of people)if(p.household)c[p.household]=(c[p.household]||0)+1;return c};
 const showSug=(box,inp,items,label)=>{if(!items.length||inp.readOnly){box.hidden=true;box.innerHTML='';return}
  box.innerHTML=`<small>${label}</small>`+items.map(o=>`<button type="button" data-v="${esc(o.v)}">${esc(o.v)}${o.n?` <i>· ${o.n} ${o.n===1?'person':'people'}</i>`:''}</button>`).join('');box.hidden=false};
